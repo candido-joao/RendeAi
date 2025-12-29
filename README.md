@@ -1,25 +1,25 @@
 # RendeAí
 
-**A scalable personal finance platform focused on long-term investing and dividend-based wealth accumulation.**
+**Uma plataforma escalável de finanças pessoais focada em investimentos de longo prazo e acumulação de patrimônio baseada em dividendos.**
 
-## 🎯 Core Philosophy
+## 🎯 Filosofia Central
 
-- Financial rules are **fixed and opinionated**
-- All numeric values (contributions, goals, allocations) are **user-configurable**
-- The system **guides beginners with safe defaults**
-- Reinvestment logic and accumulation rules remain **immutable**
+- Regras financeiras são **fixas e opinativas**
+- Todos os valores numéricos (contribuições, metas, alocações) são **configuráveis pelo usuário**
+- O sistema **orienta iniciantes com padrões seguros**
+- Lógica de reinvestimento e regras de acumulação permanecem **imutáveis**
 
-## 🏗 Architecture
+## 🏗 Arquitetura
 
 ```text
 RendeAí/
 ├── backend/          # NestJS + Prisma + PostgreSQL
 ├── web/              # Next.js + React + Tailwind CSS
 ├── mobile/           # React Native + Expo
-└── docs/             # Documentation and architecture
+└── docs/             # Documentação e arquitetura
 ```
 
-## 🛠 Tech Stack
+## 🛠 Stack Tecnológica
 
 ### Backend
 
@@ -40,15 +40,15 @@ RendeAí/
 - **Navigation**: React Navigation
 - **State**: React Query + Context
 
-## 🚀 Quick Start
+## 🚀 Início Rápido
 
-### Prerequisites
+### Pré-requisitos
 
 - Node.js 20+
 - npm 10+
 - PostgreSQL 14+ (ou Docker)
 
-### Installation
+### Instalação
 
 ```bash
 # 1. Inicie o PostgreSQL com Docker (recomendado)
@@ -58,21 +58,21 @@ docker-compose up -d
 # Windows: https://www.postgresql.org/download/windows/
 # Mac: brew install postgresql
 
-# 2. Install dependencies for all workspaces
+# 2. Instale as dependências para todos os workspaces
 npm install
 
-# 3. Setup backend database
+# 3. Configure o banco de dados do backend
 cd backend
 npm run prisma:generate
 npm run prisma:migrate
 npm run prisma:seed
 
-# 4. Start development servers
+# 4. Inicie os servidores de desenvolvimento
 cd ..
 npm run dev
 ```
 
-### Backend Development
+### Desenvolvimento Backend
 
 ```bash
 cd backend
@@ -82,7 +82,7 @@ npm run prisma:migrate
 npm run dev
 ```
 
-### Web Development
+### Desenvolvimento Web
 
 ```bash
 cd web
@@ -90,7 +90,7 @@ npm install
 npm run dev
 ```
 
-### Mobile Development
+### Desenvolvimento Mobile
 
 ```bash
 cd mobile
@@ -98,50 +98,50 @@ npm install
 npm start
 ```
 
-## 📊 Core Features
+## 📊 Funcionalidades Principais
 
-### Risk Profiles
+### Perfis de Risco
 
-- **Conservative**: Low-risk, stable returns
-- **Moderate**: Balanced risk/reward
-- **Aggressive**: High-risk, maximum growth
+- **Conservador**: Baixo risco, retornos estáveis
+- **Moderado**: Risco/retorno equilibrado
+- **Agressivo**: Alto risco, crescimento máximo
 
-### User-Configurable Parameters
+### Parâmetros Configuráveis pelo Usuário
 
-- Monthly contribution amounts
-- Contribution escalation schedule
-- Dividend yield goals
-- Portfolio allocation targets
+- Valores de contribuição mensal
+- Cronograma de escalação de contribuições
+- Metas de rendimento de dividendos
+- Metas de alocação de portfólio
 
-### Fixed System Rules
+### Regras Fixas do Sistema
 
-- Monthly recurring contributions
-- Time-based contribution escalation
-- Automatic dividend reinvestment
-- Cumulative portfolio tracking
-- Visual-only market crash simulations
+- Contribuições mensais recorrentes
+- Escalação de contribuições baseada em tempo
+- Reinvestimento automático de dividendos
+- Rastreamento cumulativo de portfólio
+- Simulações visuais de quedas de mercado
 
-## 🔐 Security
+## 🔐 Segurança
 
-- JWT-based authentication
-- Secure password hashing (bcrypt)
-- Rate limiting
-- Input validation
-- CORS protection
+- Autenticação baseada em JWT
+- Hash seguro de senhas (bcrypt)
+- Limitação de taxa
+- Validação de entrada
+- Proteção CORS
 
-## 📖 Documentation
+## 📖 Documentação
 
-See the [docs](./docs) folder for detailed documentation:
+Consulte a pasta [docs](./docs) para documentação detalhada:
 
-- [Architecture Overview](./docs/architecture.md)
-- [API Documentation](./docs/api.md)
-- [Database Schema](./docs/database.md)
-- [Deployment Guide](./docs/deployment.md)
+- [Visão Geral da Arquitetura](./docs/architecture.md)
+- [Documentação da API](./docs/api.md)
+- [Esquema do Banco de Dados](./docs/database.md)
+- [Guia de Implantação](./docs/deployment.md)
 
-## 📄 License
+## 📄 Licença
 
-Proprietary - All rights reserved
+Proprietário - Todos os direitos reservados
 
-## 👥 Contact
+## 👥 Contato
 
-For questions or support, please contact the development team.
+Para dúvidas ou suporte, entre em contato com a equipe de desenvolvimento.
