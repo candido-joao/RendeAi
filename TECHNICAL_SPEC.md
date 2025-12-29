@@ -319,10 +319,12 @@ Users can modify these values:
 
 ```text
 1. User registers → POST /auth/register
-2. Receive JWT token
-3. Store token in localStorage (web) or AsyncStorage (mobile)
-4. Include token in all requests: Authorization: Bearer <token>
-5. Token expires after 7 days
+2. On success (web): backend sets HttpOnly, Secure, SameSite cookies containing auth tokens
+   On success (mobile): client receives JWT token
+3. Web: browser automatically includes cookies on subsequent requests (no storage in localStorage)
+   Mobile: app stores token in AsyncStorage (or platform-secure storage) and sends Authorization: Bearer <token>
+4. Web: CSRF protection is enforced (e.g., separate CSRF token sent as a header on state-changing requests)
+5. Tokens expire after 7 days (with refresh/rotation strategy defined at API level)
 ```
 
 ---
