@@ -1,0 +1,189 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { CreateGoalDto } from './dto/create-goal.dto';
+import { UpdateGoalDto } from './dto/update-goal.dto';
+
+@Injectable()
+export class GoalsService {
+  constructor(private prisma: PrismaService) {}
+
+  async create(userId: string, dto: CreateGoalDto) {
+    const goal = await this.prisma.goal.create({
+      data: {
+        userId,
+        title: dto.title,
+        targetAmount: dto.targetAmount,
+        targetMonthlyDividend: dto.targetMonthlyDividend,
+        targetDate: dto.targetDate,
+        isActive: true,
+        progress: 0,
+      },
+      include: {
+        milestones: true,
+      },
+    });
+
+    // Create milestones if provided
+    if (dto.milestones && dto.milestones.length > 0) {
+      for (const milestone of dto.milestones) {
+        await this.prisma.milestone.create({
+          data: {
+            goalId: goal.id,
+            title: milestone.title,
+            targetAmount: milestone.targetAmount,
+            achieved: false,
+          },
+        });
+      }
+    }
+
+    return this.findOne(goal.id);
+  }
+
+  async findAll(userId: string) {
+    return this.prisma.goal.findMany({
+      where: { userId },
+      include: {
+        milestones: {
+          orderBy: { targetAmount: 'asc' },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async findOne(id: string) {
+    const goal = await this.prisma.goal.findUnique({
+      where: { id },
+      include: {
+        milestones: {
+          orderBy: { targetAmount: 'asc' },
+        },
+      },
+    });
+
+    if (!goal) {
+      throw new NotFoundException('Goal not found');
+    }
+
+    return goal;
+  }
+
+  async update(id: string, dto: UpdateGoalDto) {
+    const goal = await this.findOne(id);
+
+    return this.prisma.goal.update({
+      where: { id },
+      data: {
+        title: dto.title,
+        targetAmount: dto.targetAmount,
+        targetMonthlyDividend: dto.targetMonthlyDividend,
+        targetDate: dto.targetDate,
+        isActive: dto.isActive,
+      },
+      include: {
+        milestones: true,
+      },
+    });
+  }
+
+  async delete(id: string) {
+    const goal = await this.findOne(id);
+    
+    await this.prisma.goal.delete({
+      where: { id },
+    });
+
+    return { message: 'Goal deleted successfully' };
+  }
+
+  async calculateProgress(userId: string) {
+    const goals = await this.findAll(userId);
+    const portfolio = await this.prisma.portfolio.findUnique({
+      where: { userId },
+    });
+
+    if (!portfolio) {
+      throw new NotFoundException('Portfolio not found');
+    }
+
+    const currentValue = Number(portfolio.totalValue);
+
+    for (const goal of goals) {
+      if (!goal.isActive) continue;
+
+      const progress = (currentValue / Number(goal.targetAmount)) * 100;
+      const cappedProgress = Math.min(progress, 100);
+
+      await this.prisma.goal.update({
+        where: { id: goal.id },
+        data: { progress: cappedProgress },
+      });
+
+      // Check milestones
+      for (const milestone of goal.milestones) {
+        if (!milestone.achieved && currentValue >= Number(milestone.targetAmount)) {
+          await this.prisma.milestone.update({
+            where: { id: milestone.id },
+            data: {
+              achieved: true,
+              achievedAt: new Date(),
+            },
+          });
+        }
+      }
+    }
+
+    return this.findAll(userId);
+  }
+
+  async getGoalProjection(userId: string, goalId: string) {
+    const goal = await this.findOne(goalId);
+    
+    const portfolio = await this.prisma.portfolio.findUnique({
+      where: { userId },
+    });
+
+    if (!portfolio) {
+      throw new NotFoundException('Portfolio not found');
+    }
+
+    const profile = await this.prisma.profile.findUnique({
+      where: { userId },
+      include: { contributionRules: true },
+    });
+
+    if (!profile || !profile.contributionRules) {
+      throw new NotFoundException('Profile not found');
+    }
+
+    const currentValue = Number(portfolio.totalValue);
+    const targetAmount = Number(goal.targetAmount);
+    const monthlyContribution = Number(profile.contributionRules.monthlyAmount);
+    const remaining = targetAmount - currentValue;
+
+    if (remaining <= 0) {
+      return {
+        goalReached: true,
+        monthsToGoal: 0,
+        projectedDate: new Date(),
+      };
+    }
+
+    // Simple projection: remaining / monthly contribution
+    // In production, this should account for growth, dividends, etc.
+    const monthsToGoal = Math.ceil(remaining / monthlyContribution);
+    const projectedDate = new Date();
+    projectedDate.setMonth(projectedDate.getMonth() + monthsToGoal);
+
+    return {
+      goalReached: false,
+      monthsToGoal,
+      projectedDate,
+      currentValue,
+      targetAmount,
+      remaining,
+      monthlyContribution,
+    };
+  }
+}

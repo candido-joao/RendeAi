@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "webpack": true
+  },
+  "exclude": [
+    "**/node_modules/**",
+    "**/@mapbox/**"
+  ]
+}
