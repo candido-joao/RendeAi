@@ -1,0 +1,231 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RiskProfileType {
+  CONSERVATIVE
+  MODERATE
+  AGGRESSIVE
+}
+
+enum ContributionEscalationType {
+  NONE
+  ANNUAL
+  BIANNUAL
+  MILESTONE_BASED
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  profile      Profile?
+  contributions Contribution[]
+  portfolio     Portfolio?
+  goals         Goal[]
+  simulations   Simulation[]
+
+  @@map("users")
+}
+
+model Profile {
+  id               String            @id @default(uuid())
+  userId           String            @unique
+  riskProfileType  RiskProfileType
+  monthlyIncome    Decimal           @db.Decimal(12, 2)
+  currentSavings   Decimal           @default(0) @db.Decimal(12, 2)
+  onboardingComplete Boolean         @default(false)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  user              User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  riskProfile       RiskProfile         @relation(fields: [riskProfileType], references: [type])
+  contributionRules ContributionRules?
+  allocationRules   AllocationRules[]
+
+  @@map("profiles")
+}
+
+model RiskProfile {
+  type                      RiskProfileType @id
+  name                      String
+  description               String
+  defaultMonthlyContribution Decimal        @db.Decimal(12, 2)
+  defaultDividendYieldGoal  Decimal        @db.Decimal(5, 2)
+  defaultStocksAllocation   Int
+  defaultFundsAllocation    Int
+  defaultFixedIncomeAllocation Int
+  createdAt                 DateTime       @default(now())
+  updatedAt                 DateTime       @updatedAt
+
+  profiles Profile[]
+
+  @@map("risk_profiles")
+}
+
+model ContributionRules {
+  id                  String                    @id @default(uuid())
+  profileId           String                    @unique
+  monthlyAmount       Decimal                   @db.Decimal(12, 2)
+  escalationType      ContributionEscalationType
+  escalationAmount    Decimal                   @default(0) @db.Decimal(12, 2)
+  escalationFrequency Int                       @default(12) // months
+  startDate           DateTime                  @default(now())
+  createdAt           DateTime                  @default(now())
+  updatedAt           DateTime                  @updatedAt
+
+  profile       Profile         @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  contributions Contribution[]
+
+  @@map("contribution_rules")
+}
+
+model Contribution {
+  id               String   @id @default(uuid())
+  userId           String
+  contributionRulesId String
+  amount           Decimal  @db.Decimal(12, 2)
+  monthIndex       Int      // 0-based month since start
+  contributionDate DateTime
+  isProjected      Boolean  @default(false) // true if future/simulated
+  stocksAmount     Decimal  @default(0) @db.Decimal(12, 2)
+  fundsAmount      Decimal  @default(0) @db.Decimal(12, 2)
+  fixedIncomeAmount Decimal @default(0) @db.Decimal(12, 2)
+  createdAt        DateTime @default(now())
+
+  user   User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rules  ContributionRules @relation(fields: [contributionRulesId], references: [id])
+
+  @@index([userId, monthIndex])
+  @@map("contributions")
+}
+
+model AllocationRules {
+  id                String  @id @default(uuid())
+  profileId         String
+  stocksPercentage  Int
+  fundsPercentage   Int
+  fixedIncomePercentage Int
+  isActive          Boolean @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@map("allocation_rules")
+}
+
+model Portfolio {
+  id                    String   @id @default(uuid())
+  userId                String   @unique
+  totalContributed      Decimal  @default(0) @db.Decimal(12, 2)
+  totalDividends        Decimal  @default(0) @db.Decimal(12, 2)
+  totalValue            Decimal  @default(0) @db.Decimal(12, 2)
+  stocksValue           Decimal  @default(0) @db.Decimal(12, 2)
+  fundsValue            Decimal  @default(0) @db.Decimal(12, 2)
+  fixedIncomeValue      Decimal  @default(0) @db.Decimal(12, 2)
+  lastCalculatedAt      DateTime @default(now())
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  snapshots Snapshot[]
+  dividends Dividend[]
+
+  @@map("portfolios")
+}
+
+model Snapshot {
+  id              String   @id @default(uuid())
+  portfolioId     String
+  monthIndex      Int
+  totalValue      Decimal  @db.Decimal(12, 2)
+  totalContributed Decimal @db.Decimal(12, 2)
+  totalDividends  Decimal  @db.Decimal(12, 2)
+  stocksValue     Decimal  @db.Decimal(12, 2)
+  fundsValue      Decimal  @db.Decimal(12, 2)
+  fixedIncomeValue Decimal @db.Decimal(12, 2)
+  snapshotDate    DateTime
+  createdAt       DateTime @default(now())
+
+  portfolio Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+
+  @@unique([portfolioId, monthIndex])
+  @@index([portfolioId, snapshotDate])
+  @@map("snapshots")
+}
+
+model Dividend {
+  id          String   @id @default(uuid())
+  portfolioId String
+  amount      Decimal  @db.Decimal(12, 2)
+  monthIndex  Int
+  source      String   // e.g., "Stocks", "Funds", "Fixed Income"
+  paymentDate DateTime
+  reinvested  Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  portfolio Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+
+  @@index([portfolioId, monthIndex])
+  @@map("dividends")
+}
+
+model Goal {
+  id                String   @id @default(uuid())
+  userId            String
+  title             String
+  targetAmount      Decimal  @db.Decimal(12, 2)
+  targetMonthlyDividend Decimal? @db.Decimal(12, 2)
+  targetDate        DateTime?
+  isActive          Boolean  @default(true)
+  progress          Decimal  @default(0) @db.Decimal(5, 2) // percentage
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  milestones Milestone[]
+
+  @@map("goals")
+}
+
+model Milestone {
+  id          String   @id @default(uuid())
+  goalId      String
+  title       String
+  targetAmount Decimal @db.Decimal(12, 2)
+  achieved    Boolean  @default(false)
+  achievedAt  DateTime?
+  createdAt   DateTime @default(now())
+
+  goal Goal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@map("milestones")
+}
+
+model Simulation {
+  id              String   @id @default(uuid())
+  userId          String
+  name            String
+  crashPercentage Decimal  @db.Decimal(5, 2)
+  recoveryMonths  Int
+  startMonth      Int      // month index when crash happens
+  results         Json     // simulation results as JSON
+  createdAt       DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("simulations")
+}

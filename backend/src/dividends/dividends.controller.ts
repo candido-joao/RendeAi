@@ -1,0 +1,43 @@
+import { Controller, Get, Post, Query, UseGuards, Request, Body } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse, ApiQuery } from '@nestjs/swagger';
+import { DividendsService } from './dividends.service';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RecordDividendDto } from './dto/record-dividend.dto';
+
+@ApiTags('dividends')
+@ApiBearerAuth('JWT-auth')
+@UseGuards(JwtAuthGuard)
+@Controller('dividends')
+export class DividendsController {
+  constructor(private dividendsService: DividendsService) {}
+
+  @Post('record')
+  @ApiOperation({ summary: 'Record a dividend payment' })
+  @ApiResponse({ status: 201, description: 'Dividend recorded' })
+  async recordDividend(@Request() req: any, @Body() dto: RecordDividendDto) {
+    return this.dividendsService.recordDividend(req.user.userId, dto);
+  }
+
+  @Get('history')
+  @ApiOperation({ summary: 'Get dividend history' })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiResponse({ status: 200, description: 'Dividend history retrieved' })
+  async getHistory(@Request() req: any, @Query('limit') limit?: string) {
+    const limitNum = limit ? parseInt(limit, 10) : undefined;
+    return this.dividendsService.getDividendHistory(req.user.userId, limitNum);
+  }
+
+  @Get('statistics')
+  @ApiOperation({ summary: 'Get dividend statistics' })
+  @ApiResponse({ status: 200, description: 'Statistics retrieved' })
+  async getStatistics(@Request() req: any) {
+    return this.dividendsService.getDividendStatistics(req.user.userId);
+  }
+
+  @Get('projection')
+  @ApiOperation({ summary: 'Get monthly dividend projection' })
+  @ApiResponse({ status: 200, description: 'Projection calculated' })
+  async getProjection(@Request() req: any) {
+    return this.dividendsService.getMonthlyDividendProjection(req.user.userId);
+  }
+}
