@@ -15,7 +15,7 @@ export class ProfilesService {
     });
 
     if (existingProfile) {
-      throw new BadRequestException('Profile already exists for this user');
+      throw new BadRequestException('Perfil já existe para este usuário');
     }
 
     // Get risk profile defaults
@@ -24,7 +24,7 @@ export class ProfilesService {
     });
 
     if (!riskProfile) {
-      throw new NotFoundException('Risk profile not found');
+      throw new NotFoundException('Perfil de risco não encontrado');
     }
 
     // Create profile with defaults from risk profile
@@ -88,7 +88,7 @@ export class ProfilesService {
     });
 
     if (!profile) {
-      throw new NotFoundException('Profile not found');
+      throw new NotFoundException('Perfil não encontrado');
     }
 
     return profile;

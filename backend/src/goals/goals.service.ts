@@ -63,7 +63,7 @@ export class GoalsService {
     });
 
     if (!goal) {
-      throw new NotFoundException('Goal not found');
+      throw new NotFoundException('Meta não encontrada');
     }
 
     return goal;
@@ -94,7 +94,7 @@ export class GoalsService {
       where: { id },
     });
 
-    return { message: 'Goal deleted successfully' };
+    return { message: 'Meta excluída com sucesso' };
   }
 
   async calculateProgress(userId: string) {
@@ -104,7 +104,7 @@ export class GoalsService {
     });
 
     if (!portfolio) {
-      throw new NotFoundException('Portfolio not found');
+      throw new NotFoundException('Portfólio não encontrado');
     }
 
     const currentValue = Number(portfolio.totalValue);
@@ -145,7 +145,7 @@ export class GoalsService {
     });
 
     if (!portfolio) {
-      throw new NotFoundException('Portfolio not found');
+      throw new NotFoundException('Portfólio não encontrado');
     }
 
     const profile = await this.prisma.profile.findUnique({
@@ -154,7 +154,7 @@ export class GoalsService {
     });
 
     if (!profile || !profile.contributionRules) {
-      throw new NotFoundException('Profile not found');
+      throw new NotFoundException('Perfil não encontrado');
     }
 
     const currentValue = Number(portfolio.totalValue);

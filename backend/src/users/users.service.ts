@@ -12,7 +12,7 @@ export class UsersService {
     });
 
     if (existingUser) {
-      throw new ConflictException('Email already exists');
+      throw new ConflictException('Email já cadastrado');
     }
 
     return this.prisma.user.create({
@@ -38,7 +38,7 @@ export class UsersService {
     });
 
     if (!user) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException('Usuário não encontrado');
     }
 
     const { password, ...result } = user;

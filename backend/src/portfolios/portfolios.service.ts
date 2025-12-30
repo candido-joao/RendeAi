@@ -21,7 +21,7 @@ export class PortfoliosService {
     });
 
     if (!portfolio) {
-      throw new NotFoundException('Portfolio not found');
+      throw new NotFoundException('Portfólio não encontrado');
     }
 
     return portfolio;
@@ -71,7 +71,7 @@ export class PortfoliosService {
     });
 
     if (!portfolio) {
-      throw new NotFoundException('Portfolio not found');
+      throw new NotFoundException('Portfólio não encontrado');
     }
 
     const snapshotDate = new Date();
@@ -97,7 +97,7 @@ export class PortfoliosService {
     });
 
     if (!portfolio) {
-      throw new NotFoundException('Portfolio not found');
+      throw new NotFoundException('Portfólio não encontrado');
     }
 
     const snapshots = await this.prisma.snapshot.findMany({
@@ -122,7 +122,7 @@ export class PortfoliosService {
     });
 
     if (!portfolio) {
-      throw new NotFoundException('Portfolio not found');
+      throw new NotFoundException('Portfólio não encontrado');
     }
 
     const snapshots = await this.prisma.snapshot.findMany({

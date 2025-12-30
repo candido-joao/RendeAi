@@ -20,7 +20,7 @@ export class SimulationsService {
     });
 
     if (!portfolio) {
-      throw new NotFoundException('Portfolio not found');
+      throw new NotFoundException('Portfólio não encontrado');
     }
 
     const profile = await this.prisma.profile.findUnique({
@@ -32,7 +32,7 @@ export class SimulationsService {
     });
 
     if (!profile || !profile.contributionRules) {
-      throw new NotFoundException('Profile not found');
+      throw new NotFoundException('Perfil não encontrado');
     }
 
     // Run simulation
@@ -74,7 +74,7 @@ export class SimulationsService {
     });
 
     if (!simulation) {
-      throw new NotFoundException('Simulation not found');
+      throw new NotFoundException('Simulação não encontrada');
     }
 
     return simulation;
@@ -85,7 +85,7 @@ export class SimulationsService {
       where: { id },
     });
 
-    return { message: 'Simulation deleted successfully' };
+    return { message: 'Simulação excluída com sucesso' };
   }
 
   /**
@@ -159,7 +159,7 @@ export class SimulationsService {
     });
 
     if (!portfolio) {
-      throw new NotFoundException('Portfolio not found');
+      throw new NotFoundException('Portfólio não encontrado');
     }
 
     const profile = await this.prisma.profile.findUnique({
@@ -171,7 +171,7 @@ export class SimulationsService {
     });
 
     if (!profile || !profile.contributionRules) {
-      throw new NotFoundException('Profile not found');
+      throw new NotFoundException('Perfil não encontrado');
     }
 
     const baseValue = Number(portfolio.totalValue);

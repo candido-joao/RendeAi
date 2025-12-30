@@ -49,7 +49,7 @@ export class ContributionsService {
     });
 
     if (!profile || !profile.contributionRules) {
-      throw new NotFoundException('Profile or contribution rules not found');
+      throw new NotFoundException('Perfil ou regras de contribuição não encontrados');
     }
 
     const rules = profile.contributionRules;
@@ -92,7 +92,7 @@ export class ContributionsService {
     });
 
     if (!profile || !profile.contributionRules) {
-      throw new NotFoundException('Profile or contribution rules not found');
+      throw new NotFoundException('Perfil ou regras de contribuição não encontrados');
     }
 
     const rules = profile.contributionRules;
@@ -173,7 +173,7 @@ export class ContributionsService {
     });
 
     if (!portfolio) {
-      throw new NotFoundException('Portfolio not found');
+      throw new NotFoundException('Portfólio não encontrado');
     }
 
     const profile = await this.prisma.profile.findUnique({
@@ -188,7 +188,7 @@ export class ContributionsService {
     });
 
     if (!profile || !profile.allocationRules || profile.allocationRules.length === 0) {
-      throw new NotFoundException('Allocation rules not found');
+      throw new NotFoundException('Regras de alocação não encontradas');
     }
 
     const allocation = profile.allocationRules[0];
@@ -219,7 +219,7 @@ export class ContributionsService {
     });
 
     if (!profile || !profile.contributionRules) {
-      throw new NotFoundException('Profile or contribution rules not found');
+      throw new NotFoundException('Perfil ou regras de contribuição não encontrados');
     }
 
     // Validate that amounts add up
@@ -273,11 +273,11 @@ export class ContributionsService {
     });
 
     if (!contribution) {
-      throw new NotFoundException('Contribution not found');
+      throw new NotFoundException('Contribuição não encontrada');
     }
 
     if (contribution.userId !== userId) {
-      throw new ForbiddenException('You can only update your own contributions');
+      throw new ForbiddenException('Você só pode atualizar suas próprias contribuições');
     }
 
     // Calculate differences for portfolio update
@@ -336,11 +336,11 @@ export class ContributionsService {
     });
 
     if (!contribution) {
-      throw new NotFoundException('Contribution not found');
+      throw new NotFoundException('Contribuição não encontrada');
     }
 
     if (contribution.userId !== userId) {
-      throw new ForbiddenException('You can only delete your own contributions');
+      throw new ForbiddenException('Você só pode excluir suas próprias contribuições');
     }
 
     // Revert portfolio values
@@ -356,7 +356,7 @@ export class ContributionsService {
       where: { id },
     });
 
-    return { message: 'Contribution deleted successfully' };
+    return { message: 'Contribuição excluída com sucesso' };
   }
 
   /**
@@ -374,7 +374,7 @@ export class ContributionsService {
     });
 
     if (!portfolio) {
-      throw new NotFoundException('Portfolio not found');
+      throw new NotFoundException('Portfólio não encontrado');
     }
 
     await this.prisma.portfolio.update({
@@ -399,7 +399,7 @@ export class ContributionsService {
     });
 
     if (!profile) {
-      throw new NotFoundException('Profile not found');
+      throw new NotFoundException('Perfil não encontrado');
     }
 
     // Get all contributions
