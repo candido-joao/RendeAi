@@ -191,6 +191,8 @@ model Goal {
   targetMonthlyDividend Decimal? @db.Decimal(12, 2)
   targetDate        DateTime?
   isActive          Boolean  @default(true)
+  achieved          Boolean  @default(false)
+  achievedAt        DateTime?
   progress          Decimal  @default(0) @db.Decimal(5, 2) // percentage
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt

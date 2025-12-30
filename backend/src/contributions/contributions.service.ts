@@ -4,10 +4,14 @@ import { ContributionEscalationType } from '@prisma/client';
 import { Decimal } from '@prisma/client/runtime/library';
 import { CreateContributionDto } from './dto/create-contribution.dto';
 import { UpdateContributionDto } from './dto/update-contribution.dto';
+import { GoalsService } from '../goals/goals.service';
 
 @Injectable()
 export class ContributionsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private goalsService: GoalsService,
+  ) {}
 
   /**
    * Calculate contribution amount for a specific month index
@@ -261,6 +265,14 @@ export class ContributionsService {
       dto.fixedIncomeAmount,
     );
 
+    // Recalculate goal progress after contribution
+    try {
+      await this.goalsService.calculateProgress(userId);
+    } catch (error) {
+      // Log error but don't fail the contribution
+      console.error('Error calculating goal progress:', error);
+    }
+
     return contribution;
   }
 
@@ -324,6 +336,13 @@ export class ContributionsService {
       );
     }
 
+    // Recalculate goal progress after update
+    try {
+      await this.goalsService.calculateProgress(userId);
+    } catch (error) {
+      console.error('Error calculating goal progress:', error);
+    }
+
     return updated;
   }
 
@@ -355,6 +374,13 @@ export class ContributionsService {
     await this.prisma.contribution.delete({
       where: { id },
     });
+
+    // Recalculate goal progress after delete
+    try {
+      await this.goalsService.calculateProgress(userId);
+    } catch (error) {
+      console.error('Error calculating goal progress:', error);
+    }
 
     return { message: 'Contribuição excluída com sucesso' };
   }

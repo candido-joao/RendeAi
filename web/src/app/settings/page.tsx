@@ -10,6 +10,8 @@ import { profileApi } from '@/lib/api'
 import AppLayout from '@/components/AppLayout'
 import { Tooltip } from '@/components/Tooltip'
 import { Sun, Moon } from 'lucide-react'
+import CurrencyInput from '@/components/CurrencyInput'
+import { parseCurrencyInput } from '@/lib/utils'
 
 type RiskProfileType = 'CONSERVATIVE' | 'MODERATE' | 'AGGRESSIVE'
 type EscalationType = 'NONE' | 'ANNUAL' | 'BIANNUAL' | 'MILESTONE'

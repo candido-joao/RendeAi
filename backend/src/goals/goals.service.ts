@@ -14,7 +14,7 @@ export class GoalsService {
         title: dto.title,
         targetAmount: dto.targetAmount,
         targetMonthlyDividend: dto.targetMonthlyDividend,
-        targetDate: dto.targetDate,
+        targetDate: dto.targetDate ? new Date(dto.targetDate) : undefined,
         isActive: true,
         progress: 0,
       },
@@ -41,7 +41,7 @@ export class GoalsService {
   }
 
   async findAll(userId: string) {
-    return this.prisma.goal.findMany({
+    const goals = await this.prisma.goal.findMany({
       where: { userId },
       include: {
         milestones: {
@@ -50,6 +50,17 @@ export class GoalsService {
       },
       orderBy: { createdAt: 'desc' },
     });
+
+    const portfolio = await this.prisma.portfolio.findUnique({
+      where: { userId },
+    });
+
+    const currentValue = portfolio ? Number(portfolio.totalValue) : 0;
+
+    return goals.map(goal => ({
+      ...goal,
+      currentValue: currentValue,
+    }));
   }
 
   async findOne(id: string) {
@@ -66,7 +77,16 @@ export class GoalsService {
       throw new NotFoundException('Meta não encontrada');
     }
 
-    return goal;
+    const portfolio = await this.prisma.portfolio.findUnique({
+      where: { userId: goal.userId },
+    });
+
+    const currentValue = portfolio ? Number(portfolio.totalValue) : 0;
+
+    return {
+      ...goal,
+      currentValue: currentValue,
+    };
   }
 
   async update(id: string, dto: UpdateGoalDto) {
@@ -78,7 +98,7 @@ export class GoalsService {
         title: dto.title,
         targetAmount: dto.targetAmount,
         targetMonthlyDividend: dto.targetMonthlyDividend,
-        targetDate: dto.targetDate,
+        targetDate: dto.targetDate ? new Date(dto.targetDate) : undefined,
         isActive: dto.isActive,
       },
       include: {
@@ -110,14 +130,20 @@ export class GoalsService {
     const currentValue = Number(portfolio.totalValue);
 
     for (const goal of goals) {
-      if (!goal.isActive) continue;
+      if (!goal.isActive && goal.achieved) continue; // Pula metas já completadas
 
       const progress = (currentValue / Number(goal.targetAmount)) * 100;
       const cappedProgress = Math.min(progress, 100);
+      const isAchieved = cappedProgress >= 100;
 
       await this.prisma.goal.update({
         where: { id: goal.id },
-        data: { progress: cappedProgress },
+        data: { 
+          progress: cappedProgress,
+          achieved: isAchieved,
+          achievedAt: isAchieved && !goal.achieved ? new Date() : goal.achievedAt,
+          isActive: !isAchieved, // Desativa quando alcançada
+        },
       });
 
       // Check milestones
@@ -134,7 +160,12 @@ export class GoalsService {
       }
     }
 
-    return this.findAll(userId);
+    // Return goals with currentValue added
+    const updatedGoals = await this.findAll(userId);
+    return updatedGoals.map(goal => ({
+      ...goal,
+      currentValue: currentValue,
+    }));
   }
 
   async getGoalProjection(userId: string, goalId: string) {

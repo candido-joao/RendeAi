@@ -71,7 +71,8 @@ export default function DashboardPage() {
     );
   }
 
-  const activeGoals = goals?.filter((g: any) => g.isActive) || [];
+  const activeGoals = goals?.filter((g: any) => g.isActive && !g.achieved) || [];
+  const completedGoals = goals?.filter((g: any) => g.achieved) || [];
 
   return (
     <AppLayout>
@@ -145,8 +146,8 @@ export default function DashboardPage() {
             <p className="text-2xl font-bold text-gray-900 dark:text-white">
               {activeGoals.length}
             </p>
-            <p className="text-sm text-gray-600 mt-2">
-              {activeGoals.filter((g: any) => g.progress === 100).length} completas
+            <p className="text-sm text-green-600 dark:text-green-400 mt-2">
+              {completedGoals.length} completadas
             </p>
           </div>
         </div>

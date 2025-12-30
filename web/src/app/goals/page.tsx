@@ -7,6 +7,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { goalApi } from '@/lib/api';
 import { useAuthStore } from '@/store/auth';
 import AppLayout from '@/components/AppLayout';
+import CurrencyInput from '@/components/CurrencyInput';
+import { parseCurrencyInput, formatDateWithoutTimezone } from '@/lib/utils';
 
 export default function GoalsPage() {
   const router = useRouter();
@@ -49,7 +51,7 @@ export default function GoalsPage() {
     try {
       const payload: any = {
         title: formData.title,
-        targetAmount: parseFloat(formData.targetAmount) || 0,
+        targetAmount: parseCurrencyInput(formData.targetAmount) || 0,
       };
 
       if (formData.targetDate) {
@@ -57,7 +59,7 @@ export default function GoalsPage() {
       }
 
       if (formData.targetMonthlyDividend) {
-        payload.targetMonthlyDividend = parseFloat(formData.targetMonthlyDividend) || 0;
+        payload.targetMonthlyDividend = parseCurrencyInput(formData.targetMonthlyDividend) || 0;
       }
 
       if (editingGoalId) {
@@ -86,11 +88,18 @@ export default function GoalsPage() {
 
   const handleEdit = (goal: any) => {
     setEditingGoalId(goal.id);
+    const formatValue = (value: any) => {
+      if (!value) return '';
+      return parseFloat(value).toLocaleString('pt-BR', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+    };
     setFormData({
       title: goal.title || '',
-      targetAmount: goal.targetAmount ? goal.targetAmount.toString() : '',
+      targetAmount: formatValue(goal.targetAmount),
       targetDate: goal.targetDate ? new Date(goal.targetDate).toISOString().split('T')[0] : '',
-      targetMonthlyDividend: goal.targetMonthlyDividend ? goal.targetMonthlyDividend.toString() : '',
+      targetMonthlyDividend: formatValue(goal.targetMonthlyDividend),
     });
     setShowForm(true);
   };
@@ -178,22 +187,16 @@ export default function GoalsPage() {
                     placeholder="Ex: Aposentadoria, Casa própria"
                   />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Valor Alvo *
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    step="0.01"
-                    value={formData.targetAmount}
-                    onChange={(e) =>
-                      setFormData({ ...formData, targetAmount: e.target.value })
-                    }
-                    className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-                    placeholder="100000.00"
-                  />
-                </div>
+                <CurrencyInput
+                  label="Valor Alvo *"
+                  id="targetAmount"
+                  value={formData.targetAmount}
+                  onChange={(formatted) =>
+                    setFormData({ ...formData, targetAmount: formatted })
+                  }
+                  placeholder="1.000.000,00"
+                  required
+                />
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Data Alvo (opcional)
@@ -207,24 +210,15 @@ export default function GoalsPage() {
                     className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
                   />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Dividendo Mensal Alvo (opcional)
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={formData.targetMonthlyDividend}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        targetMonthlyDividend: e.target.value,
-                      })
-                    }
-                    className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-                    placeholder="5000.00"
-                  />
-                </div>
+                <CurrencyInput
+                  label="Dividendo Mensal Alvo (opcional)"
+                  id="targetMonthlyDividend"
+                  value={formData.targetMonthlyDividend}
+                  onChange={(formatted) =>
+                    setFormData({ ...formData, targetMonthlyDividend: formatted })
+                  }
+                  placeholder="5.000,00"
+                />
                 <button
                   type="submit"
                   className="w-full px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-800 transition font-medium"
@@ -277,16 +271,13 @@ export default function GoalsPage() {
                         <div
                           className="bg-blue-600 dark:bg-blue-500 h-2 rounded-full transition-all"
                           style={{
-                            width: `${Math.min(
-                              ((parseFloat(goal.currentProgress) || 0) / (parseFloat(goal.targetAmount) || 1)) * 100,
-                              100
-                            )}%`,
+                            width: `${Math.min(parseFloat(goal.progress) || 0, 100)}%`,
                           }}
                         ></div>
                       </div>
                       <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
                         R${' '}
-                        {(parseFloat(goal.currentProgress) || 0).toLocaleString(
+                        {(parseFloat(goal.currentValue) || 0).toLocaleString(
                           'pt-BR',
                           { minimumFractionDigits: 2 }
                         )}{' '}
@@ -301,7 +292,7 @@ export default function GoalsPage() {
                       <div>
                         <div className="text-sm text-gray-600 dark:text-gray-400">Data Alvo</div>
                         <div className="font-medium text-gray-900 dark:text-gray-100">
-                          {new Date(goal.targetDate).toLocaleDateString('pt-BR')}
+                          {formatDateWithoutTimezone(goal.targetDate)}
                         </div>
                       </div>
                     )}
