@@ -3,16 +3,17 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Head from 'next/head';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { goalApi } from '@/lib/api';
 import { useAuthStore } from '@/store/auth';
 import AppLayout from '@/components/AppLayout';
 
 export default function GoalsPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { token, _hasHydrated } = useAuthStore();
-  const [goals, setGoals] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  const [editingGoalId, setEditingGoalId] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     title: '',
     targetAmount: '',
@@ -32,26 +33,23 @@ export default function GoalsPage() {
       router.push('/login');
       return;
     }
-    loadGoals();
   }, [token, router, _hasHydrated]);
 
-  const loadGoals = async () => {
-    try {
+  const { data: goals = [], isLoading: loading } = useQuery({
+    queryKey: ['goals'],
+    queryFn: async () => {
       const response = await goalApi.getAll();
-      setGoals(response.data);
-    } catch (error) {
-      console.error('Error loading goals:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+      return response.data;
+    },
+    enabled: !!token && _hasHydrated,
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       const payload: any = {
         title: formData.title,
-        targetAmount: parseFloat(formData.targetAmount),
+        targetAmount: parseFloat(formData.targetAmount) || 0,
       };
 
       if (formData.targetDate) {
@@ -59,22 +57,53 @@ export default function GoalsPage() {
       }
 
       if (formData.targetMonthlyDividend) {
-        payload.targetMonthlyDividend = parseFloat(formData.targetMonthlyDividend);
+        payload.targetMonthlyDividend = parseFloat(formData.targetMonthlyDividend) || 0;
       }
 
-      await goalApi.create(payload);
-      alert('Meta criada com sucesso!');
+      if (editingGoalId) {
+        await goalApi.update(editingGoalId, payload);
+        alert('Meta atualizada com sucesso!');
+      } else {
+        await goalApi.create(payload);
+        alert('Meta criada com sucesso!');
+      }
+      
+      // Invalida o cache para recarregar as metas
+      queryClient.invalidateQueries({ queryKey: ['goals'] });
+      
       setShowForm(false);
+      setEditingGoalId(null);
       setFormData({
         title: '',
         targetAmount: '',
         targetDate: '',
         targetMonthlyDividend: '',
       });
-      loadGoals();
     } catch (error: any) {
       alert('Erro: ' + (error.response?.data?.message || error.message));
     }
+  };
+
+  const handleEdit = (goal: any) => {
+    setEditingGoalId(goal.id);
+    setFormData({
+      title: goal.title || '',
+      targetAmount: goal.targetAmount ? goal.targetAmount.toString() : '',
+      targetDate: goal.targetDate ? new Date(goal.targetDate).toISOString().split('T')[0] : '',
+      targetMonthlyDividend: goal.targetMonthlyDividend ? goal.targetMonthlyDividend.toString() : '',
+    });
+    setShowForm(true);
+  };
+
+  const handleCancelEdit = () => {
+    setShowForm(false);
+    setEditingGoalId(null);
+    setFormData({
+      title: '',
+      targetAmount: '',
+      targetDate: '',
+      targetMonthlyDividend: '',
+    });
   };
 
   const handleDelete = async (id: string) => {
@@ -82,7 +111,9 @@ export default function GoalsPage() {
     try {
       await goalApi.delete(id);
       alert('Meta excluída com sucesso!');
-      loadGoals();
+      
+      // Invalida o cache para recarregar as metas
+      queryClient.invalidateQueries({ queryKey: ['goals'] });
     } catch (error: any) {
       alert('Erro: ' + (error.response?.data?.message || error.message));
     }
@@ -110,7 +141,15 @@ export default function GoalsPage() {
               </p>
             </div>
             <button
-              onClick={() => setShowForm(!showForm)}
+              onClick={() => {
+                if (showForm && editingGoalId) {
+                  handleCancelEdit();
+                } else if (showForm) {
+                  handleCancelEdit();
+                } else {
+                  setShowForm(true);
+                }
+              }}
               className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-800 transition"
             >
               {showForm ? 'Cancelar' : '+ Nova Meta'}
@@ -120,7 +159,9 @@ export default function GoalsPage() {
           {/* Form */}
           {showForm && (
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-8">
-              <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">Criar Nova Meta</h2>
+              <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
+                {editingGoalId ? 'Editar Meta' : 'Criar Nova Meta'}
+              </h2>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -188,7 +229,7 @@ export default function GoalsPage() {
                   type="submit"
                   className="w-full px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-800 transition font-medium"
                 >
-                  Criar Meta
+                  {editingGoalId ? 'Atualizar Meta' : 'Criar Meta'}
                 </button>
               </form>
             </div>
@@ -211,14 +252,22 @@ export default function GoalsPage() {
                 <div key={goal.id} className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
                   <div className="flex justify-between items-start mb-4">
                     <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                      {goal.name}
+                      {goal.title || 'Meta sem título'}
                     </h3>
-                    <button
-                      onClick={() => handleDelete(goal.id)}
-                      className="text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-500 text-sm"
-                    >
-                      Excluir
-                    </button>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => handleEdit(goal)}
+                        className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-500 text-sm"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        onClick={() => handleDelete(goal.id)}
+                        className="text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-500 text-sm"
+                      >
+                        Excluir
+                      </button>
+                    </div>
                   </div>
                   
                   <div className="space-y-3">
@@ -229,7 +278,7 @@ export default function GoalsPage() {
                           className="bg-blue-600 dark:bg-blue-500 h-2 rounded-full transition-all"
                           style={{
                             width: `${Math.min(
-                              (goal.currentProgress / goal.targetAmount) * 100,
+                              ((parseFloat(goal.currentProgress) || 0) / (parseFloat(goal.targetAmount) || 1)) * 100,
                               100
                             )}%`,
                           }}
@@ -237,12 +286,12 @@ export default function GoalsPage() {
                       </div>
                       <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
                         R${' '}
-                        {parseFloat(goal.currentProgress).toLocaleString(
+                        {(parseFloat(goal.currentProgress) || 0).toLocaleString(
                           'pt-BR',
                           { minimumFractionDigits: 2 }
                         )}{' '}
                         / R${' '}
-                        {parseFloat(goal.targetAmount).toLocaleString('pt-BR', {
+                        {(parseFloat(goal.targetAmount) || 0).toLocaleString('pt-BR', {
                           minimumFractionDigits: 2,
                         })}
                       </div>
@@ -264,7 +313,7 @@ export default function GoalsPage() {
                         </div>
                         <div className="font-medium text-gray-900 dark:text-gray-100">
                           R${' '}
-                          {parseFloat(goal.targetMonthlyDividend).toLocaleString(
+                          {(parseFloat(goal.targetMonthlyDividend) || 0).toLocaleString(
                             'pt-BR',
                             { minimumFractionDigits: 2 }
                           )}
