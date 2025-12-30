@@ -68,21 +68,17 @@ export default function ContributionsPage() {
 
   const loadProfile = async () => {
     try {
-      const response = await profileApi.get();
+      console.log('Carregando perfil...');
+      const response = await profileApi.getProfile();
+      console.log('Perfil carregado completo:', JSON.stringify(response.data, null, 2));
+      console.log('Allocation no perfil:', response.data?.allocation);
+      console.log('allocationRules no perfil:', response.data?.allocationRules);
       setProfile(response.data);
-      // Sugerir distribuição baseada no perfil
-      if (response.data?.allocation) {
-        const amount = response.data.monthlyContribution || 0;
-        setFormData(prev => ({
-          ...prev,
-          amount: amount.toString(),
-          stocksAmount: ((amount * response.data.allocation.stocksPercentage) / 100).toFixed(2),
-          fundsAmount: ((amount * response.data.allocation.fundsPercentage) / 100).toFixed(2),
-          fixedIncomeAmount: ((amount * response.data.allocation.fixedIncomePercentage) / 100).toFixed(2),
-        }));
-      }
+      // Não preenche automaticamente no load, apenas armazena o perfil
+      // O usuário vai digitar o valor total e a distribuição será calculada
     } catch (error) {
       console.error('Error loading profile:', error);
+      console.error('Error details:', error.response?.data || error.message);
     }
   };
 
@@ -190,6 +186,7 @@ export default function ContributionsPage() {
 
   const resetForm = () => {
     const amount = profile?.monthlyContribution || 0;
+    const allocation = profile?.allocationRules?.[0];
     const formatValue = (val: number) => {
       return val.toLocaleString('pt-BR', {
         minimumFractionDigits: 2,
@@ -199,28 +196,71 @@ export default function ContributionsPage() {
     setFormData({
       monthIndex: 0,
       amount: formatValue(amount),
-      stocksAmount: profile?.allocation ? formatValue((amount * profile.allocation.stocksPercentage) / 100) : '',
-      fundsAmount: profile?.allocation ? formatValue((amount * profile.allocation.fundsPercentage) / 100) : '',
-      fixedIncomeAmount: profile?.allocation ? formatValue((amount * profile.allocation.fixedIncomePercentage) / 100) : '',
+      stocksAmount: allocation ? formatValue((amount * allocation.stocksPercentage) / 100) : '',
+      fundsAmount: allocation ? formatValue((amount * allocation.fundsPercentage) / 100) : '',
+      fixedIncomeAmount: allocation ? formatValue((amount * allocation.fixedIncomePercentage) / 100) : '',
       contributionDate: new Date().toISOString().split('T')[0],
     });
   };
 
   const handleAmountChange = (value: string) => {
+    console.log('=== handleAmountChange chamada ===');
+    console.log('Valor recebido:', value);
+    console.log('Profile carregado:', profile);
+    
     const amount = parseCurrencyInput(value);
+    console.log('Amount parseado:', amount);
+    
     const formatValue = (val: number) => {
       return val.toLocaleString('pt-BR', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       });
     };
-    setFormData({
-      ...formData,
-      amount: value,
-      stocksAmount: profile?.allocation ? formatValue((amount * profile.allocation.stocksPercentage) / 100) : '',
-      fundsAmount: profile?.allocation ? formatValue((amount * profile.allocation.fundsPercentage) / 100) : '',
-      fixedIncomeAmount: profile?.allocation ? formatValue((amount * profile.allocation.fixedIncomePercentage) / 100) : '',
-    });
+    
+    // Se o valor estiver vazio, limpa os campos de distribuição
+    if (!value || amount === 0) {
+      console.log('Valor vazio ou zero, limpando campos');
+      setFormData({
+        ...formData,
+        amount: value,
+        stocksAmount: '',
+        fundsAmount: '',
+        fixedIncomeAmount: '',
+      });
+      return;
+    }
+    
+    // Pega a regra de alocação ativa
+    const allocation = profile?.allocationRules?.[0];
+    console.log('Allocation encontrada:', allocation);
+    
+    // Preenche automaticamente baseado no perfil
+    if (allocation) {
+      const stocksValue = (amount * allocation.stocksPercentage) / 100;
+      const fundsValue = (amount * allocation.fundsPercentage) / 100;
+      const fixedIncomeValue = (amount * allocation.fixedIncomePercentage) / 100;
+      
+      console.log('Calculando distribuição:');
+      console.log('Ações:', stocksValue, '→', formatValue(stocksValue));
+      console.log('Fundos:', fundsValue, '→', formatValue(fundsValue));
+      console.log('Renda Fixa:', fixedIncomeValue, '→', formatValue(fixedIncomeValue));
+      
+      setFormData({
+        ...formData,
+        amount: value,
+        stocksAmount: formatValue(stocksValue),
+        fundsAmount: formatValue(fundsValue),
+        fixedIncomeAmount: formatValue(fixedIncomeValue),
+      });
+    } else {
+      console.log('Allocation não existe, apenas atualizando amount');
+      // Se não houver perfil, apenas atualiza o valor total
+      setFormData({
+        ...formData,
+        amount: value,
+      });
+    }
   };
 
   const handleRecord = async () => {
@@ -317,31 +357,31 @@ export default function ContributionsPage() {
 
                 <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
                   <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                    Distribuição dos Valores {profile?.allocation && '(Sugerido baseado no seu perfil)'}
+                    Distribuição dos Valores {profile?.allocationRules?.[0] && '(Sugerido baseado no seu perfil)'}
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <CurrencyInput
-                      label={`Ações * ${profile?.allocation ? `(${profile.allocation.stocksPercentage}%)` : ''}`}
+                      label={`Ações * ${profile?.allocationRules?.[0] ? `(${profile.allocationRules[0].stocksPercentage}%)` : ''}`}
                       id="stocksAmount"
                       value={formData.stocksAmount}
                       onChange={(formatted) => setFormData({ ...formData, stocksAmount: formatted })}
-                      placeholder="60,00"
+                      placeholder="0,00"
                       required
                     />
                     <CurrencyInput
-                      label={`Fundos * ${profile?.allocation ? `(${profile.allocation.fundsPercentage}%)` : ''}`}
+                      label={`Fundos * ${profile?.allocationRules?.[0] ? `(${profile.allocationRules[0].fundsPercentage}%)` : ''}`}
                       id="fundsAmount"
                       value={formData.fundsAmount}
                       onChange={(formatted) => setFormData({ ...formData, fundsAmount: formatted })}
-                      placeholder="90,00"
+                      placeholder="0,00"
                       required
                     />
                     <CurrencyInput
-                      label={`Renda Fixa * ${profile?.allocation ? `(${profile.allocation.fixedIncomePercentage}%)` : ''}`}
+                      label={`Renda Fixa * ${profile?.allocationRules?.[0] ? `(${profile.allocationRules[0].fixedIncomePercentage}%)` : ''}`}
                       id="fixedIncomeAmount"
                       value={formData.fixedIncomeAmount}
                       onChange={(formatted) => setFormData({ ...formData, fixedIncomeAmount: formatted })}
-                      placeholder="150,00"
+                      placeholder="0,00"
                       required
                     />
                   </div>

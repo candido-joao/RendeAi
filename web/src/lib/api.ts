@@ -99,6 +99,8 @@ export const dividendApi = {
   getProjection: () => api.get('/dividends/projection'),
   update: (id: string, data: any) => api.patch(`/dividends/${id}`, data),
   delete: (id: string) => api.delete(`/dividends/${id}`),
+  bulkUpdateReinvested: (ids: string[], reinvested: boolean) =>
+    api.patch('/dividends/bulk-reinvest', { ids, reinvested }),
 };
 
 // Goal API

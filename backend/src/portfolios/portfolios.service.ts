@@ -30,7 +30,8 @@ export class PortfoliosService {
   async getPortfolioSummary(userId: string) {
     const portfolio = await this.getPortfolio(userId);
 
-    const totalReturn = Number(portfolio.totalValue) - Number(portfolio.totalContributed);
+    // Retorno = Dividendos recebidos (ganhos reais)
+    const totalReturn = Number(portfolio.totalDividends);
     const returnPercentage = Number(portfolio.totalContributed) > 0
       ? (totalReturn / Number(portfolio.totalContributed)) * 100
       : 0;

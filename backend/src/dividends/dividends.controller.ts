@@ -58,4 +58,14 @@ export class DividendsController {
   async deleteDividend(@Request() req: any, @Param('id') id: string) {
     return this.dividendsService.deleteDividend(req.user.userId, id);
   }
+
+  @Patch('bulk-reinvest')
+  @ApiOperation({ summary: 'Bulk update reinvested status' })
+  @ApiResponse({ status: 200, description: 'Dividends updated' })
+  async bulkUpdateReinvested(
+    @Request() req: any,
+    @Body() body: { ids: string[]; reinvested: boolean },
+  ) {
+    return this.dividendsService.bulkUpdateReinvested(req.user.userId, body.ids, body.reinvested);
+  }
 }

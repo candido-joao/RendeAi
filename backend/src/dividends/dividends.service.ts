@@ -201,6 +201,44 @@ export class DividendsService {
     return { message: 'Dividend deleted successfully' };
   }
 
+  async bulkUpdateReinvested(userId: string, dividendIds: string[], reinvested: boolean) {
+    const portfolio = await this.prisma.portfolio.findUnique({
+      where: { userId },
+    });
+
+    if (!portfolio) {
+      throw new NotFoundException('Portfolio not found');
+    }
+
+    // Verificar se todos os dividendos pertencem ao usuário
+    const dividends = await this.prisma.dividend.findMany({
+      where: {
+        id: { in: dividendIds },
+        portfolioId: portfolio.id,
+      },
+    });
+
+    if (dividends.length !== dividendIds.length) {
+      throw new NotFoundException('Some dividends not found or do not belong to user');
+    }
+
+    // Atualizar todos de uma vez
+    await this.prisma.dividend.updateMany({
+      where: {
+        id: { in: dividendIds },
+        portfolioId: portfolio.id,
+      },
+      data: {
+        reinvested,
+      },
+    });
+
+    return { 
+      message: `${dividends.length} dividend(s) updated successfully`,
+      updated: dividends.length,
+    };
+  }
+
   private async reinvestDividend(userId: string, amount: number, source: string) {
     // Método mantido apenas para compatibilidade, mas não faz nada
     // O flag reinvested é apenas informativo
