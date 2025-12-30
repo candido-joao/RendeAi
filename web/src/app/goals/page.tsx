@@ -90,7 +90,7 @@ export default function GoalsPage() {
     setEditingGoalId(goal.id);
     const formatValue = (value: any) => {
       if (!value) return '';
-      return parseFloat(value).toLocaleString('pt-BR', {
+      return Number(value).toLocaleString('pt-BR', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       });

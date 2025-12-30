@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Query, UseGuards, Request, Body } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Query, UseGuards, Request, Body, Param } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse, ApiQuery } from '@nestjs/swagger';
 import { DividendsService } from './dividends.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -39,5 +39,23 @@ export class DividendsController {
   @ApiResponse({ status: 200, description: 'Projection calculated' })
   async getProjection(@Request() req: any) {
     return this.dividendsService.getMonthlyDividendProjection(req.user.userId);
+  }
+
+  @Patch(':id')
+  @ApiOperation({ summary: 'Update a dividend' })
+  @ApiResponse({ status: 200, description: 'Dividend updated' })
+  async updateDividend(
+    @Request() req: any,
+    @Param('id') id: string,
+    @Body() dto: RecordDividendDto,
+  ) {
+    return this.dividendsService.updateDividend(req.user.userId, id, dto);
+  }
+
+  @Delete(':id')
+  @ApiOperation({ summary: 'Delete a dividend' })
+  @ApiResponse({ status: 200, description: 'Dividend deleted' })
+  async deleteDividend(@Request() req: any, @Param('id') id: string) {
+    return this.dividendsService.deleteDividend(req.user.userId, id);
   }
 }

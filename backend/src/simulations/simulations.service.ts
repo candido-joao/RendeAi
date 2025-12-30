@@ -143,9 +143,9 @@ export class SimulationsService {
 
       results.push({
         monthIndex: month,
-        portfolioValue: Math.round(currentValue * 100) / 100,
-        contributions: Math.round(totalContributions * 100) / 100,
-        dividends: Math.round(totalDividends * 100) / 100,
+        portfolioValue: Number(currentValue.toFixed(2)),
+        contributions: Number(totalContributions.toFixed(2)),
+        dividends: Number(totalDividends.toFixed(2)),
         isCrashPeriod: month >= crashStartMonth && month <= crashStartMonth + recoveryMonths,
       });
     }

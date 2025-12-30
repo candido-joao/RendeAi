@@ -97,6 +97,8 @@ export const dividendApi = {
     api.get('/dividends/history', { params: { limit } }),
   getStatistics: () => api.get('/dividends/statistics'),
   getProjection: () => api.get('/dividends/projection'),
+  update: (id: string, data: any) => api.patch(`/dividends/${id}`, data),
+  delete: (id: string) => api.delete(`/dividends/${id}`),
 };
 
 // Goal API

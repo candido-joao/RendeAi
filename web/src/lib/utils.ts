@@ -6,7 +6,7 @@ export const formatCurrency = (value: number): string => {
 };
 
 export const formatPercentage = (value: number, decimals: number = 2): string => {
-  return `${value.toFixed(decimals)}%`;
+  return `${Number(value).toFixed(decimals)}%`;
 };
 
 export const formatDate = (date: Date | string): string => {
