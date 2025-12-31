@@ -110,7 +110,7 @@ describe('ContributionsService', () => {
 
     service = module.get<ContributionsService>(ContributionsService);
     prismaService = module.get<PrismaService>(PrismaService);
-    goalsService = module.get<GoalsService>(GoalsService);
+    _goalsService = module.get<GoalsService>(GoalsService);
 
     jest.clearAllMocks();
   });
