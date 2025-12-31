@@ -140,16 +140,9 @@ export default function SettingsPage() {
       setSaving(true)
 
       await profileApi.updateProfile({
-        riskProfileType: selectedRiskProfile,
-        monthlyIncome: parseCurrencyInput(monthlyIncome),
+        riskProfileId: selectedRiskProfile,
         currentSavings: parseCurrencyInput(currentSavings),
-        monthlyContribution: parseCurrencyInput(monthlyContribution),
-        escalationType: escalationType,
-        escalationAmount: parseCurrencyInput(escalationAmount),
-        escalationFrequency: Number(escalationFrequency),
-        stocksPercentage: Number(stocksPercentage),
-        fundsPercentage: Number(fundsPercentage),
-        fixedIncomePercentage: Number(fixedIncomePercentage),
+        monthlyContributionGoal: parseCurrencyInput(monthlyContribution),
       })
 
       setSuccess('Perfil atualizado com sucesso!')

@@ -66,17 +66,20 @@ export default function SimulationsPage() {
         return;
       }
       
-      // Calcular quantos meses da data atual até a data da crise
-      const monthsDifference = 
-        (formData.crashYear - currentYear) * 12 + 
-        (formData.crashMonthName - currentMonth);
-      
       await simulationApi.create({
         name: formData.name,
-        crashPercentage: formData.crashPercentage,
-        startMonth: monthsDifference,
-        recoveryMonths: formData.recoveryMonths,
-        simulationMonths: formData.simulationMonths,
+        parameters: {
+          monthlyContribution: 1000, // Default value
+          initialAmount: 0,
+          timeHorizon: formData.simulationMonths / 12,
+          expectedReturn: 0.10,
+          riskLevel: 5,
+          allocation: {
+            stocks: 60,
+            bonds: 30,
+            international: 10,
+          },
+        },
       });
       alert('Simulação criada com sucesso!');
       

@@ -113,10 +113,9 @@ export default function DividendsPage() {
         try {
             const payload = {
                 amount,
-                monthIndex: formData.monthIndex,
                 source: formData.source,
-                paymentDate: new Date(formData.paymentDate).toISOString(),
-                reinvested: formData.reinvested,
+                date: new Date(formData.paymentDate).toISOString(),
+                isReinvested: formData.reinvested,
             };
 
             if (editingId) {
@@ -156,7 +155,7 @@ export default function DividendsPage() {
         setEditingId(dividend.id);
         const formatValue = (value: number) => {
             if (!value) return '';
-            return parseFloat(value).toLocaleString('pt-BR', {
+            return parseFloat(value.toString()).toLocaleString('pt-BR', {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2,
             });
@@ -164,10 +163,10 @@ export default function DividendsPage() {
 
         setFormData({
             amount: formatValue(dividend.amount),
-            monthIndex: dividend.monthIndex,
+            monthIndex: new Date(dividend.date).getMonth(),
             source: dividend.source,
-            paymentDate: dividend.paymentDate ? new Date(dividend.paymentDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-            reinvested: dividend.reinvested,
+            paymentDate: dividend.date ? new Date(dividend.date).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+            reinvested: dividend.isReinvested,
         });
 
         setShowForm(true);

@@ -19,7 +19,6 @@ export default function GoalsPage() {
     title: '',
     targetAmount: '',
     targetDate: '',
-    targetMonthlyDividend: '',
   });
 
   useEffect(() => {
@@ -56,15 +55,9 @@ export default function GoalsPage() {
       const payload = {
         title: formData.title,
         targetAmount: parseCurrencyInput(formData.targetAmount) || 0,
+        targetDate: formData.targetDate || new Date(Date.now() + 365*24*60*60*1000).toISOString().split('T')[0], // Default to one year from now
+        category: 'general', // Default category
       };
-
-      if (formData.targetDate) {
-        payload.targetDate = formData.targetDate;
-      }
-
-      if (formData.targetMonthlyDividend) {
-        payload.targetMonthlyDividend = parseCurrencyInput(formData.targetMonthlyDividend) || 0;
-      }
 
       if (editingGoalId) {
         await goalApi.update(editingGoalId, payload);
@@ -83,7 +76,6 @@ export default function GoalsPage() {
         title: '',
         targetAmount: '',
         targetDate: '',
-        targetMonthlyDividend: '',
       });
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } }; message?: string };
@@ -104,7 +96,6 @@ export default function GoalsPage() {
       title: goal.title || '',
       targetAmount: formatValue(goal.targetAmount),
       targetDate: goal.targetDate ? new Date(goal.targetDate).toISOString().split('T')[0] : '',
-      targetMonthlyDividend: formatValue(goal.targetMonthlyDividend),
     });
     setShowForm(true);
   };
@@ -116,7 +107,6 @@ export default function GoalsPage() {
       title: '',
       targetAmount: '',
       targetDate: '',
-      targetMonthlyDividend: '',
     });
   };
 
@@ -216,15 +206,6 @@ export default function GoalsPage() {
                     className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
                   />
                 </div>
-                <CurrencyInput
-                  label="Dividendo Mensal Alvo (opcional)"
-                  id="targetMonthlyDividend"
-                  value={formData.targetMonthlyDividend}
-                  onChange={(formatted) =>
-                    setFormData({ ...formData, targetMonthlyDividend: formatted })
-                  }
-                  placeholder="5.000,00"
-                />
                 <button
                   type="submit"
                   className="w-full px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-800 transition font-medium"
@@ -299,21 +280,6 @@ export default function GoalsPage() {
                         <div className="text-sm text-gray-600 dark:text-gray-400">Data Alvo</div>
                         <div className="font-medium text-gray-900 dark:text-gray-100">
                           {formatDateWithoutTimezone(goal.targetDate)}
-                        </div>
-                      </div>
-                    )}
-
-                    {goal.targetMonthlyDividend && (
-                      <div>
-                        <div className="text-sm text-gray-600 dark:text-gray-400">
-                          Dividendo Mensal Alvo
-                        </div>
-                        <div className="font-medium text-gray-900 dark:text-gray-100">
-                          R${' '}
-                          {(parseFloat(goal.targetMonthlyDividend) || 0).toLocaleString(
-                            'pt-BR',
-                            { minimumFractionDigits: 2 }
-                          )}
                         </div>
                       </div>
                     )}
