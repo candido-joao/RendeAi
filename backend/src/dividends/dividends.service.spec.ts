@@ -160,6 +160,7 @@ describe('DividendsService', () => {
 
       mockPrismaService.portfolio.findUnique.mockResolvedValue(mockPortfolio);
       mockPrismaService.dividend.findMany.mockResolvedValue(mockDividends);
+      mockPrismaService.dividend.count.mockResolvedValue(1);
 
       const result = await service.getDividendHistory(userId);
 
@@ -169,9 +170,10 @@ describe('DividendsService', () => {
       expect(prismaService.dividend.findMany).toHaveBeenCalledWith({
         where: { portfolioId: mockPortfolio.id },
         orderBy: { paymentDate: 'desc' },
-        take: undefined,
+        skip: 0,
+        take: 10,
       });
-      expect(result).toEqual(mockDividends);
+      expect(result.data).toEqual(mockDividends);
     });
 
     it('should return dividend history with limit', async () => {
@@ -180,12 +182,14 @@ describe('DividendsService', () => {
 
       mockPrismaService.portfolio.findUnique.mockResolvedValue(mockPortfolio);
       mockPrismaService.dividend.findMany.mockResolvedValue([mockDividend]);
+      mockPrismaService.dividend.count.mockResolvedValue(1);
 
       await service.getDividendHistory(userId, { limit: 10, page: 1, skip: 0, take: 10 });
 
       expect(prismaService.dividend.findMany).toHaveBeenCalledWith({
         where: { portfolioId: mockPortfolio.id },
         orderBy: { paymentDate: 'desc' },
+        skip: 0,
         take: limit,
       });
     });
