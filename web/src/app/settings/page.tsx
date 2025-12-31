@@ -116,8 +116,9 @@ export default function SettingsPage() {
         setFundsPercentage(activeAllocation.fundsPercentage.toString())
         setFixedIncomePercentage(activeAllocation.fixedIncomePercentage.toString())
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Erro ao carregar dados')
+    } catch (err: unknown) {
+      const error = err as { response?: { data?: { message?: string } } };
+      setError(error.response?.data?.message || 'Erro ao carregar dados')
     } finally {
       setLoading(false)
     }
@@ -156,8 +157,9 @@ export default function SettingsPage() {
       queryClient.invalidateQueries({ queryKey: ['portfolio-summary'] })
       queryClient.invalidateQueries({ queryKey: ['contribution-stats'] })
       await loadData() // Reload to get updated data
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Erro ao atualizar perfil')
+    } catch (err: unknown) {
+      const error = err as { response?: { data?: { message?: string } } };
+      setError(error.response?.data?.message || 'Erro ao atualizar perfil')
     } finally {
       setSaving(false)
     }

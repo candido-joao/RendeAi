@@ -39,7 +39,10 @@ export class DividendsService {
     return dividend;
   }
 
-  async getDividendHistory(userId: string, pagination?: { page?: number; limit?: number; skip?: number; take?: number }) {
+  async getDividendHistory(
+    userId: string,
+    pagination?: { page?: number; limit?: number; skip?: number; take?: number },
+  ) {
     const page = pagination?.page || 1;
     const limit = pagination?.limit || 10;
     const skip = pagination?.skip !== undefined ? pagination.skip : (page - 1) * limit;
@@ -95,14 +98,17 @@ export class DividendsService {
     const count = dividends.length;
     const averageDividend = count > 0 ? totalDividends / count : 0;
 
-    const monthlyDividends = dividends.reduce((acc, d) => {
-      const month = d.monthIndex;
-      if (!acc[month]) {
-        acc[month] = 0;
-      }
-      acc[month] += Number(d.amount);
-      return acc;
-    }, {} as Record<number, number>);
+    const monthlyDividends = dividends.reduce(
+      (acc, d) => {
+        const month = d.monthIndex;
+        if (!acc[month]) {
+          acc[month] = 0;
+        }
+        acc[month] += Number(d.amount);
+        return acc;
+      },
+      {} as Record<number, number>,
+    );
 
     const lastDividend = dividends.length > 0 ? dividends[dividends.length - 1] : null;
 
@@ -111,11 +117,13 @@ export class DividendsService {
       dividendCount: count,
       averageDividend,
       monthlyBreakdown: monthlyDividends,
-      lastDividend: lastDividend ? {
-        amount: Number(lastDividend.amount),
-        date: lastDividend.paymentDate,
-        source: lastDividend.source,
-      } : null,
+      lastDividend: lastDividend
+        ? {
+            amount: Number(lastDividend.amount),
+            date: lastDividend.paymentDate,
+            source: lastDividend.source,
+          }
+        : null,
     };
   }
 
@@ -261,7 +269,7 @@ export class DividendsService {
       },
     });
 
-    return { 
+    return {
       message: `${dividends.length} dividend(s) updated successfully`,
       updated: dividends.length,
     };

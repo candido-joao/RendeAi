@@ -8,7 +8,7 @@ import { useAuthStore } from '@/store/auth';
 import AppLayout from '@/components/AppLayout';
 import CurrencyInput from '@/components/CurrencyInput';
 import { parseCurrencyInput, formatDateWithoutTimezone } from '@/lib/utils';
-
+import { Goal } from '@/types';
 export default function GoalsPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -53,7 +53,7 @@ export default function GoalsPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const payload: any = {
+      const payload = {
         title: formData.title,
         targetAmount: parseCurrencyInput(formData.targetAmount) || 0,
       };
@@ -85,14 +85,15 @@ export default function GoalsPage() {
         targetDate: '',
         targetMonthlyDividend: '',
       });
-    } catch (error: any) {
-      alert('Erro: ' + (error.response?.data?.message || error.message));
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
+      alert('Erro: ' + (err.response?.data?.message || err.message));
     }
   };
 
-  const handleEdit = (goal: any) => {
+  const handleEdit = (goal: Goal) => {
     setEditingGoalId(goal.id);
-    const formatValue = (value: any) => {
+    const formatValue = (value: number) => {
       if (!value) return '';
       return Number(value).toLocaleString('pt-BR', {
         minimumFractionDigits: 2,
@@ -127,8 +128,9 @@ export default function GoalsPage() {
       
       // Invalida o cache para recarregar as metas
       queryClient.invalidateQueries({ queryKey: ['goals'] });
-    } catch (error: any) {
-      alert('Erro: ' + (error.response?.data?.message || error.message));
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
+      alert('Erro: ' + (err.response?.data?.message || err.message));
     }
   };
 
@@ -246,7 +248,7 @@ export default function GoalsPage() {
                 </button>
               </div>
             ) : (
-              goals.map((goal: any) => (
+              goals.map((goal) => (
                 <div key={goal.id} className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
                   <div className="flex justify-between items-start mb-4">
                     <h3 className="text-lg font-semibold text-gray-900 dark:text-white">

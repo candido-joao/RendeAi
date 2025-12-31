@@ -37,7 +37,8 @@ export class ProfilesService {
         onboardingComplete: false,
         contributionRules: {
           create: {
-            monthlyAmount: createProfileDto.monthlyContribution || riskProfile.defaultMonthlyContribution,
+            monthlyAmount:
+              createProfileDto.monthlyContribution || riskProfile.defaultMonthlyContribution,
             escalationType: createProfileDto.escalationType || ContributionEscalationType.ANNUAL,
             escalationAmount: createProfileDto.escalationAmount || 0,
             escalationFrequency: createProfileDto.escalationFrequency || 12,
@@ -98,8 +99,9 @@ export class ProfilesService {
     const profile = await this.findByUserId(userId);
 
     // Check if currentSavings is being updated
-    const isCurrentSavingsUpdated = updateProfileDto.currentSavings !== undefined && 
-                                     updateProfileDto.currentSavings !== Number(profile.currentSavings);
+    const isCurrentSavingsUpdated =
+      updateProfileDto.currentSavings !== undefined &&
+      updateProfileDto.currentSavings !== Number(profile.currentSavings);
 
     // Update profile basic info (including risk profile type if changed)
     const _updatedProfile = await this.prisma.profile.update({
@@ -206,9 +208,18 @@ export class ProfilesService {
     });
 
     const totalContributed = contributions.reduce((sum, c) => sum + Number(c.amount), 0);
-    const totalStocksFromContrib = contributions.reduce((sum, c) => sum + Number(c.stocksAmount || 0), 0);
-    const totalFundsFromContrib = contributions.reduce((sum, c) => sum + Number(c.fundsAmount || 0), 0);
-    const totalFixedFromContrib = contributions.reduce((sum, c) => sum + Number(c.fixedIncomeAmount || 0), 0);
+    const totalStocksFromContrib = contributions.reduce(
+      (sum, c) => sum + Number(c.stocksAmount || 0),
+      0,
+    );
+    const totalFundsFromContrib = contributions.reduce(
+      (sum, c) => sum + Number(c.fundsAmount || 0),
+      0,
+    );
+    const totalFixedFromContrib = contributions.reduce(
+      (sum, c) => sum + Number(c.fixedIncomeAmount || 0),
+      0,
+    );
 
     // Get allocation rules to distribute initial savings
     const profile = await this.prisma.profile.findUnique({

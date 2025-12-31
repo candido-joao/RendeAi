@@ -27,8 +27,9 @@ export default function LoginPage() {
       const { user, access_token } = response.data;
       setAuth(user, access_token);
       router.push('/dashboard');
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Falha no login');
+    } catch (err: unknown) {
+      const error = err as { response?: { data?: { message?: string } } };
+      setError(error.response?.data?.message || 'Falha no login');
     } finally {
       setLoading(false);
     }

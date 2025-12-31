@@ -93,8 +93,9 @@ export default function SimulationsPage() {
         crashYear: new Date().getFullYear() + 1,
         crashMonthName: 0,
       });
-    } catch (error: any) {
-      alert('Erro: ' + (error.response?.data?.message || error.message));
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
+      alert('Erro: ' + (err.response?.data?.message || err.message));
     }
   };
 
@@ -106,8 +107,9 @@ export default function SimulationsPage() {
       
       // Invalida cache para recarregar simulações
       queryClient.invalidateQueries({ queryKey: ['simulations'] });
-    } catch (error: any) {
-      alert('Erro: ' + (error.response?.data?.message || error.message));
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
+      alert('Erro: ' + (err.response?.data?.message || err.message));
     }
   };
 
@@ -289,7 +291,7 @@ export default function SimulationsPage() {
                 </button>
               </div>
             ) : (
-              simulations.map((simulation: any) => (
+              simulations.map((simulation) => (
                 <div key={simulation.id} className="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
                   <div className="flex justify-between items-start mb-4">
                     <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
@@ -390,9 +392,9 @@ export default function SimulationsPage() {
                           <div className="relative h-32 bg-gray-100 dark:bg-gray-900 rounded-lg p-3">
                             <div className="h-full flex items-end gap-0.5">
                               {simulation.results
-                                .filter((_: any, i: number) => i % Math.ceil(simulation.results.length / 60) === 0)
-                                .map((result: any, i: number) => {
-                                  const maxValue = Math.max(...simulation.results.map((r: any) => r.portfolioValue));
+                                .filter((_, i: number) => i % Math.ceil(simulation.results.length / 60) === 0)
+                                .map((result, i: number) => {
+                                  const maxValue = Math.max(...simulation.results.map((r) => r.portfolioValue));
                                   const heightPercent = Math.max((result.portfolioValue / maxValue) * 100, 3);
                                   const monthNum = result.monthIndex + 1;
                                   return (

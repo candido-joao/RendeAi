@@ -36,8 +36,9 @@ export default function RegisterPage() {
       const { user, access_token } = response.data;
       setAuth(user, access_token);
       router.push('/onboarding');
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Falha no cadastro');
+    } catch (err: unknown) {
+      const error = err as { response?: { data?: { message?: string } } };
+      setError(error.response?.data?.message || 'Falha no cadastro');
     } finally {
       setLoading(false);
     }

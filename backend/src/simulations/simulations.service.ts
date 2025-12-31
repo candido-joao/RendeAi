@@ -180,9 +180,33 @@ export class SimulationsService {
     const simulationMonths = 120; // 10 years
 
     // Run three scenarios
-    const normal = this.runCrashSimulation(baseValue, monthlyContribution, monthlyDividendYield, 0, 999, 0, simulationMonths);
-    const mildCrash = this.runCrashSimulation(baseValue, monthlyContribution, monthlyDividendYield, 20, 24, 12, simulationMonths);
-    const severeCrash = this.runCrashSimulation(baseValue, monthlyContribution, monthlyDividendYield, 40, 24, 24, simulationMonths);
+    const normal = this.runCrashSimulation(
+      baseValue,
+      monthlyContribution,
+      monthlyDividendYield,
+      0,
+      999,
+      0,
+      simulationMonths,
+    );
+    const mildCrash = this.runCrashSimulation(
+      baseValue,
+      monthlyContribution,
+      monthlyDividendYield,
+      20,
+      24,
+      12,
+      simulationMonths,
+    );
+    const severeCrash = this.runCrashSimulation(
+      baseValue,
+      monthlyContribution,
+      monthlyDividendYield,
+      40,
+      24,
+      24,
+      simulationMonths,
+    );
 
     return {
       normal: {

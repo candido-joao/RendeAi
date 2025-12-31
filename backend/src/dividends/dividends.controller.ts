@@ -1,4 +1,15 @@
-import { Controller, Get, Post, Patch, Delete, Query, UseGuards, Request, Body, Param } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Query,
+  UseGuards,
+  Request,
+  Body,
+  Param,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
 import { DividendsService } from './dividends.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -44,10 +55,7 @@ export class DividendsController {
   @Patch('bulk-reinvest')
   @ApiOperation({ summary: 'Bulk update reinvested status' })
   @ApiResponse({ status: 200, description: 'Dividends updated' })
-  async bulkUpdateReinvested(
-    @Request() req: any,
-    @Body() body: BulkUpdateReinvestedDto,
-  ) {
+  async bulkUpdateReinvested(@Request() req: any, @Body() body: BulkUpdateReinvestedDto) {
     return this.dividendsService.bulkUpdateReinvested(req.user.userId, body.ids, body.reinvested);
   }
 

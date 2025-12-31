@@ -8,16 +8,17 @@ import { useAuthStore } from '@/store/auth';
 import AppLayout from '@/components/AppLayout';
 import CurrencyInput from '@/components/CurrencyInput';
 import { parseCurrencyInput } from '@/lib/utils';
+import { Contribution, UserProfile } from '@/types';
 
 export default function ContributionsPage() {
   const router = useRouter();
   const { token, _hasHydrated } = useAuthStore();
   const queryClient = useQueryClient();
-  const [contributions, setContributions] = useState<any[]>([]);
+  const [contributions, setContributions] = useState<Contribution[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [profile, setProfile] = useState<any>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
   
   const months = [
     'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -107,7 +108,7 @@ export default function ContributionsPage() {
     }
 
     try {
-      const payload: any = {
+      const payload = {
         amount: parseCurrencyInput(formData.amount),
         stocksAmount: parseCurrencyInput(formData.stocksAmount),
         fundsAmount: parseCurrencyInput(formData.fundsAmount),
@@ -133,14 +134,15 @@ export default function ContributionsPage() {
       setEditingId(null);
       resetForm();
       loadContributions();
-    } catch (error: any) {
-      alert('Erro: ' + (error.response?.data?.message || error.message));
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
+      alert('Erro: ' + (err.response?.data?.message || err.message));
     }
   };
 
-  const handleEdit = (contribution: any) => {
+  const handleEdit = (contribution: Contribution) => {
     setEditingId(contribution.id);
-    const formatValue = (value: any) => {
+    const formatValue = (value: number) => {
       if (!value) return '';
       return parseFloat(value).toLocaleString('pt-BR', {
         minimumFractionDigits: 2,
@@ -175,9 +177,10 @@ export default function ContributionsPage() {
       queryClient.invalidateQueries({ queryKey: ['goals'] });
       alert('Contribuição excluída com sucesso!');
       loadContributions();
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
       console.error('Error deleting contribution:', error);
-      alert('Erro ao excluir: ' + (error.response?.data?.message || error.message));
+      alert('Erro ao excluir: ' + (err.response?.data?.message || err.message));
     }
   };
 
@@ -265,8 +268,9 @@ export default function ContributionsPage() {
       await contributionApi.recordContribution({ monthIndex: formData.monthIndex });
       alert('Contribuição registrada com sucesso!');
       loadContributions();
-    } catch (error: any) {
-      alert('Erro: ' + (error.response?.data?.message || error.message));
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
+      alert('Erro: ' + (err.response?.data?.message || err.message));
     }
   };
 
@@ -434,7 +438,7 @@ export default function ContributionsPage() {
                       </td>
                     </tr>
                   ) : (
-                    contributions.map((contribution: any) => (
+                    contributions.map((contribution) => (
                       <tr key={contribution.id}>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
                           {months[contribution.monthIndex] || `Mês ${contribution.monthIndex + 1}`}

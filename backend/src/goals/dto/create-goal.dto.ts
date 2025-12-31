@@ -1,4 +1,12 @@
-import { IsString, IsNumber, IsOptional, IsDateString, IsArray, ValidateNested, Min } from 'class-validator';
+import {
+  IsString,
+  IsNumber,
+  IsOptional,
+  IsDateString,
+  IsArray,
+  ValidateNested,
+  Min,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty } from '@nestjs/swagger';
 
@@ -7,7 +15,7 @@ class MilestoneDto {
   @IsString()
   title: string;
 
-  @ApiProperty({ example: 10000.00 })
+  @ApiProperty({ example: 10000.0 })
   @IsNumber()
   @Min(0)
   targetAmount: number;
@@ -18,12 +26,12 @@ export class CreateGoalDto {
   @IsString()
   title: string;
 
-  @ApiProperty({ example: 1000000.00 })
+  @ApiProperty({ example: 1000000.0 })
   @IsNumber()
   @Min(0)
   targetAmount: number;
 
-  @ApiProperty({ required: false, example: 5000.00 })
+  @ApiProperty({ required: false, example: 5000.0 })
   @IsNumber()
   @Min(0)
   @IsOptional()
