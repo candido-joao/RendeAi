@@ -80,7 +80,7 @@ export const parseCurrencyInput = (value: string): number => {
 };
 
 // Hook personalizado para input de moeda
-export const useCurrencyInput = (initialValue: number = 0) => {
+export const useCurrencyInput = (_initialValue: number = 0) => {
   const formatValue = (value: number): string => {
     return value.toLocaleString('pt-BR', {
       minimumFractionDigits: 2,

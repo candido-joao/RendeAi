@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Head from 'next/head';
 import { useQueryClient } from '@tanstack/react-query';
 import { contributionApi, profileApi } from '@/lib/api';
 import { useAuthStore } from '@/store/auth';
@@ -259,7 +258,7 @@ export default function ContributionsPage() {
     }
   };
 
-  const handleRecord = async () => {
+  const _handleRecord = async () => {
     try {
       await contributionApi.recordContribution({ monthIndex: formData.monthIndex });
       alert('Contribuição registrada com sucesso!');

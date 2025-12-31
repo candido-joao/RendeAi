@@ -41,7 +41,7 @@ export class UsersService {
       throw new NotFoundException('Usuário não encontrado');
     }
 
-    const { password, ...result } = user;
+    const { password: _password, ...result } = user;
     return result;
   }
 
@@ -57,7 +57,7 @@ export class UsersService {
       data,
     });
 
-    const { password, ...result } = user;
+    const { password: _password, ...result } = user;
     return result;
   }
 }

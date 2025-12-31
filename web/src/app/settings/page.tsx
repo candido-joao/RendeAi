@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import Head from 'next/head'
 import { useQueryClient } from '@tanstack/react-query'
 import { useAuthStore } from '@/store/auth'
 import { useThemeStore } from '@/store/theme'
@@ -10,8 +9,6 @@ import { profileApi } from '@/lib/api'
 import AppLayout from '@/components/AppLayout'
 import { Tooltip } from '@/components/Tooltip'
 import { Sun, Moon } from 'lucide-react'
-import CurrencyInput from '@/components/CurrencyInput'
-import { parseCurrencyInput } from '@/lib/utils'
 
 type RiskProfileType = 'CONSERVATIVE' | 'MODERATE' | 'AGGRESSIVE'
 type EscalationType = 'NONE' | 'ANNUAL' | 'BIANNUAL' | 'MILESTONE'
@@ -53,7 +50,7 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [riskProfiles, setRiskProfiles] = useState<RiskProfile[]>([])
-  const [profile, setProfile] = useState<ProfileData | null>(null)
+  const [_profile, setProfile] = useState<ProfileData | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
 

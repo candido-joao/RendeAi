@@ -90,7 +90,7 @@ export class GoalsService {
   }
 
   async update(id: string, dto: UpdateGoalDto) {
-    const goal = await this.findOne(id);
+    const _goal = await this.findOne(id);
 
     return this.prisma.goal.update({
       where: { id },
@@ -108,7 +108,7 @@ export class GoalsService {
   }
 
   async delete(id: string) {
-    const goal = await this.findOne(id);
+    const _goal = await this.findOne(id);
     
     await this.prisma.goal.delete({
       where: { id },

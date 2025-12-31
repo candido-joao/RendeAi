@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException, ForbiddenException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { ContributionsService } from './contributions.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { GoalsService } from '../goals/goals.service';
@@ -8,7 +8,7 @@ import { ContributionEscalationType } from '@prisma/client';
 describe('ContributionsService', () => {
   let service: ContributionsService;
   let prismaService: PrismaService;
-  let goalsService: GoalsService;
+  let _goalsService: GoalsService;
 
   const mockProfile = {
     id: 'profile-1',

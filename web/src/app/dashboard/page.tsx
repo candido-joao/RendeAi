@@ -2,7 +2,6 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import Head from 'next/head';
 import { useQuery } from '@tanstack/react-query';
 import { portfolioApi, contributionApi, dividendApi, goalApi } from '@/lib/api';
 import { useAuthStore } from '@/store/auth';

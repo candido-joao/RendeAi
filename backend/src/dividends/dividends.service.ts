@@ -244,7 +244,7 @@ export class DividendsService {
     };
   }
 
-  private async reinvestDividend(userId: string, amount: number, source: string) {
+  private async reinvestDividend(_userId: string, _amount: number, _source: string) {
     // Método mantido apenas para compatibilidade, mas não faz nada
     // O flag reinvested é apenas para controle/saber que foi reaplicado (bola de neve)
     // totalDividends = quanto rendeu (sempre soma)

@@ -10,7 +10,7 @@ import { LoginDto } from './dto/login.dto';
 describe('AuthService', () => {
   let service: AuthService;
   let usersService: UsersService;
-  let jwtService: JwtService;
+  let _jwtService: JwtService;
 
   const mockUser = {
     id: '1',

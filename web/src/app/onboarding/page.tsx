@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { profileApi } from '@/lib/api';
 import CurrencyInput from '@/components/CurrencyInput';

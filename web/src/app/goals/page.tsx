@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Head from 'next/head';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { goalApi } from '@/lib/api';
 import { useAuthStore } from '@/store/auth';

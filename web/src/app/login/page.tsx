@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import Head from 'next/head';
 import { authApi } from '@/lib/api';
 import { useAuthStore } from '@/store/auth';
 

@@ -21,7 +21,7 @@ export class AuthService {
       password: hashedPassword,
     });
 
-    const { password, ...result } = user;
+    const { password: _password, ...result } = user;
     const token = this.generateToken(user.id, user.email);
 
     return {
@@ -37,7 +37,7 @@ export class AuthService {
       throw new UnauthorizedException('Credenciais inválidas');
     }
 
-    const { password, ...result } = user;
+    const { password: _password, ...result } = user;
     const token = this.generateToken(user.id, user.email);
 
     return {

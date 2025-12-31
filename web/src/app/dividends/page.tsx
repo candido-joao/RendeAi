@@ -488,7 +488,7 @@ export default function DividendsPage() {
                                     Nenhum dividendo registrado ainda
                                 </h3>
                                 <p className="text-gray-600 dark:text-gray-400 text-sm">
-                                    Clique em "Registrar Dividendo" para adicionar seu primeiro rendimento
+                                    Clique em &quot;Registrar Dividendo&quot; para adicionar seu primeiro rendimento
                                 </p>
                             </div>
                         ) : (

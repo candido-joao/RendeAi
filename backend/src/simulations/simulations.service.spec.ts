@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
-import { SimulationsService, SimulationResult } from './simulations.service';
+import { SimulationsService } from './simulations.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateSimulationDto } from './dto/create-simulation.dto';
 import { RiskProfileType, ContributionEscalationType } from '@prisma/client';
