@@ -42,7 +42,7 @@ async function bootstrap() {
   app.useGlobalFilters(new HttpExceptionFilter());
 
   // Global rate limiting (configured in ThrottlerModule)
-  const reflector = app.get(Reflector);
+  const _reflector = app.get(Reflector);
   app.useGlobalGuards(app.get(ThrottlerGuard));
 
   // Global validation pipe

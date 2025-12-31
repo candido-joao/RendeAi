@@ -12,7 +12,7 @@ import { LoginDto } from './dto/login.dto';
 describe('AuthService', () => {
   let service: AuthService;
   let usersService: UsersService;
-  let prismaService: PrismaService;
+  let _prismaService: PrismaService;
   let _jwtService: JwtService;
 
   const mockUser = {
