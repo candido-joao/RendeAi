@@ -112,12 +112,8 @@ export default function ContributionsPage() {
         fundsAmount: parseCurrencyInput(formData.fundsAmount),
         fixedIncomeAmount: parseCurrencyInput(formData.fixedIncomeAmount),
         contributionDate: formData.contributionDate,
+        monthIndex: formData.monthIndex,
       };
-
-      // monthIndex só é enviado ao criar uma nova contribuição
-      if (!editingId) {
-        payload.monthIndex = formData.monthIndex;
-      }
 
       if (editingId) {
         await contributionApi.update(editingId, payload);

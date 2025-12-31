@@ -26,7 +26,8 @@ export class DividendsService {
       },
     });
 
-    // Update portfolio totals - flag reinvested é apenas informativo
+    // Update portfolio totals - sempre soma, pois totalDividends = quanto rendeu
+    // Flag reinvested é apenas para controle (saber que foi reaplicado)
     await this.prisma.portfolio.update({
       where: { userId },
       data: {
@@ -156,14 +157,17 @@ export class DividendsService {
       },
     });
 
-    // Update portfolio totals - flag reinvested é apenas informativo
-    await this.prisma.portfolio.update({
-      where: { userId },
-      data: {
-        totalDividends: { increment: difference },
-        lastCalculatedAt: new Date(),
-      },
-    });
+    // Update portfolio totals - ajustar pela diferença de valor
+    // Flag reinvested não interfere, é apenas controle visual
+    if (difference !== 0) {
+      await this.prisma.portfolio.update({
+        where: { userId },
+        data: {
+          totalDividends: { increment: difference },
+          lastCalculatedAt: new Date(),
+        },
+      });
+    }
 
     return updatedDividend;
   }
@@ -189,7 +193,8 @@ export class DividendsService {
       where: { id: dividendId },
     });
 
-    // Update portfolio totals - flag reinvested é apenas informativo
+    // Update portfolio totals - sempre decrementar
+    // Flag reinvested não interfere, é apenas controle visual
     await this.prisma.portfolio.update({
       where: { userId },
       data: {
@@ -241,8 +246,9 @@ export class DividendsService {
 
   private async reinvestDividend(userId: string, amount: number, source: string) {
     // Método mantido apenas para compatibilidade, mas não faz nada
-    // O flag reinvested é apenas informativo
-    // A alocação real é feita manualmente pelo usuário nas contribuições
+    // O flag reinvested é apenas para controle/saber que foi reaplicado (bola de neve)
+    // totalDividends = quanto rendeu (sempre soma)
+    // totalContributed = quanto colocou (próprio + reinvestido, lançado manualmente)
     return;
   }
 }

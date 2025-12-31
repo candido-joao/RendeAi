@@ -3,6 +3,7 @@ import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse, ApiQuery } from '@ne
 import { DividendsService } from './dividends.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RecordDividendDto } from './dto/record-dividend.dto';
+import { BulkUpdateReinvestedDto } from './dto/bulk-update-reinvested.dto';
 
 @ApiTags('dividends')
 @ApiBearerAuth('JWT-auth')
@@ -41,6 +42,16 @@ export class DividendsController {
     return this.dividendsService.getMonthlyDividendProjection(req.user.userId);
   }
 
+  @Patch('bulk-reinvest')
+  @ApiOperation({ summary: 'Bulk update reinvested status' })
+  @ApiResponse({ status: 200, description: 'Dividends updated' })
+  async bulkUpdateReinvested(
+    @Request() req: any,
+    @Body() body: BulkUpdateReinvestedDto,
+  ) {
+    return this.dividendsService.bulkUpdateReinvested(req.user.userId, body.ids, body.reinvested);
+  }
+
   @Patch(':id')
   @ApiOperation({ summary: 'Update a dividend' })
   @ApiResponse({ status: 200, description: 'Dividend updated' })
@@ -57,15 +68,5 @@ export class DividendsController {
   @ApiResponse({ status: 200, description: 'Dividend deleted' })
   async deleteDividend(@Request() req: any, @Param('id') id: string) {
     return this.dividendsService.deleteDividend(req.user.userId, id);
-  }
-
-  @Patch('bulk-reinvest')
-  @ApiOperation({ summary: 'Bulk update reinvested status' })
-  @ApiResponse({ status: 200, description: 'Dividends updated' })
-  async bulkUpdateReinvested(
-    @Request() req: any,
-    @Body() body: { ids: string[]; reinvested: boolean },
-  ) {
-    return this.dividendsService.bulkUpdateReinvested(req.user.userId, body.ids, body.reinvested);
   }
 }

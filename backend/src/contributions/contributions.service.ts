@@ -317,6 +317,7 @@ export class ContributionsService {
         fundsAmount: dto.fundsAmount,
         fixedIncomeAmount: dto.fixedIncomeAmount,
         contributionDate: dto.contributionDate ? new Date(dto.contributionDate) : undefined,
+        monthIndex: dto.monthIndex,
       },
     });
 

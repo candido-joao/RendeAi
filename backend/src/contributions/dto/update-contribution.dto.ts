@@ -30,4 +30,10 @@ export class UpdateContributionDto {
   @Min(0)
   @IsOptional()
   fixedIncomeAmount?: number;
+
+  @ApiProperty({ example: 0, description: 'Month index (0-11)', required: false })
+  @IsNumber()
+  @Min(0)
+  @IsOptional()
+  monthIndex?: number;
 }
