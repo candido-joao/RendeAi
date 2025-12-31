@@ -3,8 +3,8 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 
 export class BulkUpdateReinvestedDto {
-  @ApiProperty({ 
-    example: ['uuid-1', 'uuid-2'], 
+  @ApiProperty({
+    example: ['uuid-1', 'uuid-2'],
     description: 'Array of dividend IDs to update',
     type: [String],
     isArray: true,
@@ -14,8 +14,8 @@ export class BulkUpdateReinvestedDto {
   @IsString({ each: true })
   ids: string[];
 
-  @ApiProperty({ 
-    example: true, 
+  @ApiProperty({
+    example: true,
     description: 'Whether the dividends should be marked as reinvested',
     type: Boolean,
   })

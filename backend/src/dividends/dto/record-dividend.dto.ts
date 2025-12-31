@@ -2,7 +2,7 @@ import { IsNumber, IsString, IsBoolean, IsOptional, IsDateString, Min } from 'cl
 import { ApiProperty } from '@nestjs/swagger';
 
 export class RecordDividendDto {
-  @ApiProperty({ example: 150.00 })
+  @ApiProperty({ example: 150.0 })
   @IsNumber()
   @Min(0)
   amount: number;

@@ -8,7 +8,7 @@ import { useAuthStore } from '@/store/auth';
 import AppLayout from '@/components/AppLayout';
 import CurrencyInput from '@/components/CurrencyInput';
 import { parseCurrencyInput, formatDateWithoutTimezone } from '@/lib/utils';
-
+import { Goal } from '@/types';
 export default function GoalsPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -19,7 +19,6 @@ export default function GoalsPage() {
     title: '',
     targetAmount: '',
     targetDate: '',
-    targetMonthlyDividend: '',
   });
 
   useEffect(() => {
@@ -36,7 +35,7 @@ export default function GoalsPage() {
     }
   }, [token, router, _hasHydrated]);
 
-  const { data: goals = [], isLoading: loading } = useQuery({
+  const { data: goalsResponse, isLoading: loading } = useQuery({
     queryKey: ['goals'],
     queryFn: async () => {
       const response = await goalApi.getAll();
@@ -45,21 +44,20 @@ export default function GoalsPage() {
     enabled: !!token && _hasHydrated,
   });
 
+  // Handle paginated response
+  const goals = Array.isArray(goalsResponse) 
+    ? goalsResponse 
+    : (goalsResponse?.data || []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const payload: any = {
+      const payload = {
         title: formData.title,
         targetAmount: parseCurrencyInput(formData.targetAmount) || 0,
+        targetDate: formData.targetDate || new Date(Date.now() + 365*24*60*60*1000).toISOString().split('T')[0], // Default to one year from now
+        category: 'general', // Default category
       };
-
-      if (formData.targetDate) {
-        payload.targetDate = formData.targetDate;
-      }
-
-      if (formData.targetMonthlyDividend) {
-        payload.targetMonthlyDividend = parseCurrencyInput(formData.targetMonthlyDividend) || 0;
-      }
 
       if (editingGoalId) {
         await goalApi.update(editingGoalId, payload);
@@ -78,16 +76,16 @@ export default function GoalsPage() {
         title: '',
         targetAmount: '',
         targetDate: '',
-        targetMonthlyDividend: '',
       });
-    } catch (error: any) {
-      alert('Erro: ' + (error.response?.data?.message || error.message));
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
+      alert('Erro: ' + (err.response?.data?.message || err.message));
     }
   };
 
-  const handleEdit = (goal: any) => {
+  const handleEdit = (goal: Goal) => {
     setEditingGoalId(goal.id);
-    const formatValue = (value: any) => {
+    const formatValue = (value: number) => {
       if (!value) return '';
       return Number(value).toLocaleString('pt-BR', {
         minimumFractionDigits: 2,
@@ -98,7 +96,6 @@ export default function GoalsPage() {
       title: goal.title || '',
       targetAmount: formatValue(goal.targetAmount),
       targetDate: goal.targetDate ? new Date(goal.targetDate).toISOString().split('T')[0] : '',
-      targetMonthlyDividend: formatValue(goal.targetMonthlyDividend),
     });
     setShowForm(true);
   };
@@ -110,7 +107,6 @@ export default function GoalsPage() {
       title: '',
       targetAmount: '',
       targetDate: '',
-      targetMonthlyDividend: '',
     });
   };
 
@@ -122,8 +118,9 @@ export default function GoalsPage() {
       
       // Invalida o cache para recarregar as metas
       queryClient.invalidateQueries({ queryKey: ['goals'] });
-    } catch (error: any) {
-      alert('Erro: ' + (error.response?.data?.message || error.message));
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
+      alert('Erro: ' + (err.response?.data?.message || err.message));
     }
   };
 
@@ -209,15 +206,6 @@ export default function GoalsPage() {
                     className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
                   />
                 </div>
-                <CurrencyInput
-                  label="Dividendo Mensal Alvo (opcional)"
-                  id="targetMonthlyDividend"
-                  value={formData.targetMonthlyDividend}
-                  onChange={(formatted) =>
-                    setFormData({ ...formData, targetMonthlyDividend: formatted })
-                  }
-                  placeholder="5.000,00"
-                />
                 <button
                   type="submit"
                   className="w-full px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-800 transition font-medium"
@@ -241,7 +229,7 @@ export default function GoalsPage() {
                 </button>
               </div>
             ) : (
-              goals.map((goal: any) => (
+              goals.map((goal) => (
                 <div key={goal.id} className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
                   <div className="flex justify-between items-start mb-4">
                     <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
@@ -292,21 +280,6 @@ export default function GoalsPage() {
                         <div className="text-sm text-gray-600 dark:text-gray-400">Data Alvo</div>
                         <div className="font-medium text-gray-900 dark:text-gray-100">
                           {formatDateWithoutTimezone(goal.targetDate)}
-                        </div>
-                      </div>
-                    )}
-
-                    {goal.targetMonthlyDividend && (
-                      <div>
-                        <div className="text-sm text-gray-600 dark:text-gray-400">
-                          Dividendo Mensal Alvo
-                        </div>
-                        <div className="font-medium text-gray-900 dark:text-gray-100">
-                          R${' '}
-                          {(parseFloat(goal.targetMonthlyDividend) || 0).toLocaleString(
-                            'pt-BR',
-                            { minimumFractionDigits: 2 }
-                          )}
                         </div>
                       </div>
                     )}

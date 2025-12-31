@@ -47,7 +47,7 @@ export default function OnboardingPage() {
 
     try {
       await profileApi.createProfile({
-        riskProfileType: selectedProfile,
+        riskProfileId: selectedProfile,
         monthlyIncome: parseCurrencyInput(monthlyIncome),
         currentSavings: parseCurrencyInput(currentSavings) || 0,
         monthlyContribution: parseCurrencyInput(monthlyContribution) || undefined,
@@ -55,8 +55,9 @@ export default function OnboardingPage() {
 
       await profileApi.completeOnboarding();
       router.push('/dashboard');
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Erro ao criar perfil');
+    } catch (err: unknown) {
+      const error = err as { response?: { data?: { message?: string } } };
+      setError(error.response?.data?.message || 'Erro ao criar perfil');
     } finally {
       setLoading(false);
     }

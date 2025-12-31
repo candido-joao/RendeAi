@@ -8,6 +8,7 @@ import { useAuthStore } from '@/store/auth';
 import AppLayout from '@/components/AppLayout';
 import CurrencyInput from '@/components/CurrencyInput';
 import { parseCurrencyInput } from '@/lib/utils';
+import { Dividend } from '@/types';
 import { TrendingUp, Calendar, DollarSign, RefreshCw, Plus, X, Edit2, Trash2 } from 'lucide-react';
 
 export default function DividendsPage() {
@@ -47,7 +48,7 @@ export default function DividendsPage() {
     }, [token, router, _hasHydrated]);
 
     // Query para dividendos
-    const { data: dividends = [], isLoading: dividendsLoading } = useQuery({
+    const { data: dividendsResponse, isLoading: dividendsLoading } = useQuery({
         queryKey: ['dividends'],
         queryFn: async () => {
             const response = await dividendApi.getHistory(50);
@@ -55,6 +56,11 @@ export default function DividendsPage() {
         },
         enabled: !!token && _hasHydrated,
     });
+
+    // Handle paginated response
+    const dividends = Array.isArray(dividendsResponse) 
+        ? dividendsResponse 
+        : (dividendsResponse?.data || []);
 
     // Query para estatísticas
     const { data: statistics } = useQuery({
@@ -107,10 +113,9 @@ export default function DividendsPage() {
         try {
             const payload = {
                 amount,
-                monthIndex: formData.monthIndex,
                 source: formData.source,
-                paymentDate: new Date(formData.paymentDate).toISOString(),
-                reinvested: formData.reinvested,
+                date: new Date(formData.paymentDate).toISOString(),
+                isReinvested: formData.reinvested,
             };
 
             if (editingId) {
@@ -139,17 +144,18 @@ export default function DividendsPage() {
             queryClient.invalidateQueries({ queryKey: ['portfolio-summary'] });
             queryClient.invalidateQueries({ queryKey: ['contribution-stats'] });
             queryClient.invalidateQueries({ queryKey: ['goals'] });
-        } catch (error: any) {
+        } catch (error: unknown) {
+            const err = error as { response?: { data?: { message?: string } } };
             console.error('Erro ao registrar dividendo:', error);
-            alert(error.response?.data?.message || 'Erro ao registrar dividendo. Tente novamente.');
+            alert(err.response?.data?.message || 'Erro ao registrar dividendo. Tente novamente.');
         }
     };
 
-    const handleEdit = (dividend: any) => {
+    const handleEdit = (dividend: Dividend) => {
         setEditingId(dividend.id);
-        const formatValue = (value: any) => {
+        const formatValue = (value: number) => {
             if (!value) return '';
-            return parseFloat(value).toLocaleString('pt-BR', {
+            return parseFloat(value.toString()).toLocaleString('pt-BR', {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2,
             });
@@ -157,10 +163,10 @@ export default function DividendsPage() {
 
         setFormData({
             amount: formatValue(dividend.amount),
-            monthIndex: dividend.monthIndex,
+            monthIndex: new Date(dividend.date).getMonth(),
             source: dividend.source,
-            paymentDate: dividend.paymentDate ? new Date(dividend.paymentDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-            reinvested: dividend.reinvested,
+            paymentDate: dividend.date ? new Date(dividend.date).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+            reinvested: dividend.isReinvested,
         });
 
         setShowForm(true);
@@ -179,8 +185,9 @@ export default function DividendsPage() {
             queryClient.invalidateQueries({ queryKey: ['portfolio-summary'] });
             queryClient.invalidateQueries({ queryKey: ['contribution-stats'] });
             queryClient.invalidateQueries({ queryKey: ['goals'] });
-        } catch (error: any) {
-            alert('Erro: ' + (error.response?.data?.message || error.message));
+        } catch (error: unknown) {
+            const err = error as { response?: { data?: { message?: string } }; message?: string };
+            alert('Erro: ' + (err.response?.data?.message || err.message));
         }
     };
 
@@ -206,7 +213,7 @@ export default function DividendsPage() {
         if (selectedIds.length === dividends.length) {
             setSelectedIds([]);
         } else {
-            setSelectedIds(dividends.map((d: any) => d.id));
+            setSelectedIds(dividends.map((d) => d.id));
         }
     };
 
@@ -225,8 +232,9 @@ export default function DividendsPage() {
             queryClient.invalidateQueries({ queryKey: ['dividends'] });
             queryClient.invalidateQueries({ queryKey: ['dividend-stats'] });
             queryClient.invalidateQueries({ queryKey: ['portfolio-summary'] });
-        } catch (error: any) {
-            alert('Erro: ' + (error.response?.data?.message || error.message));
+        } catch (error: unknown) {
+            const err = error as { response?: { data?: { message?: string } }; message?: string };
+            alert('Erro: ' + (err.response?.data?.message || err.message));
         }
     };
 

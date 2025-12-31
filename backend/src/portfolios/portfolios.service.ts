@@ -32,9 +32,10 @@ export class PortfoliosService {
 
     // Retorno = Dividendos recebidos (ganhos reais)
     const totalReturn = Number(portfolio.totalDividends);
-    const returnPercentage = Number(portfolio.totalContributed) > 0
-      ? (totalReturn / Number(portfolio.totalContributed)) * 100
-      : 0;
+    const returnPercentage =
+      Number(portfolio.totalContributed) > 0
+        ? (totalReturn / Number(portfolio.totalContributed)) * 100
+        : 0;
 
     return {
       totalValue: Number(portfolio.totalValue),
@@ -45,21 +46,24 @@ export class PortfoliosService {
       allocation: {
         stocks: {
           value: Number(portfolio.stocksValue),
-          percentage: Number(portfolio.totalValue) > 0
-            ? (Number(portfolio.stocksValue) / Number(portfolio.totalValue)) * 100
-            : 0,
+          percentage:
+            Number(portfolio.totalValue) > 0
+              ? (Number(portfolio.stocksValue) / Number(portfolio.totalValue)) * 100
+              : 0,
         },
         funds: {
           value: Number(portfolio.fundsValue),
-          percentage: Number(portfolio.totalValue) > 0
-            ? (Number(portfolio.fundsValue) / Number(portfolio.totalValue)) * 100
-            : 0,
+          percentage:
+            Number(portfolio.totalValue) > 0
+              ? (Number(portfolio.fundsValue) / Number(portfolio.totalValue)) * 100
+              : 0,
         },
         fixedIncome: {
           value: Number(portfolio.fixedIncomeValue),
-          percentage: Number(portfolio.totalValue) > 0
-            ? (Number(portfolio.fixedIncomeValue) / Number(portfolio.totalValue)) * 100
-            : 0,
+          percentage:
+            Number(portfolio.totalValue) > 0
+              ? (Number(portfolio.fixedIncomeValue) / Number(portfolio.totalValue)) * 100
+              : 0,
         },
       },
       lastUpdated: portfolio.lastCalculatedAt,
@@ -107,7 +111,7 @@ export class PortfoliosService {
       take: months,
     });
 
-    return snapshots.map(snapshot => ({
+    return snapshots.map((snapshot) => ({
       monthIndex: snapshot.monthIndex,
       date: snapshot.snapshotDate,
       totalValue: Number(snapshot.totalValue),
@@ -145,9 +149,10 @@ export class PortfoliosService {
     const totalGrowth = Number(lastSnapshot.totalValue) - Number(firstSnapshot.totalValue);
     const monthlyAverageReturn = totalGrowth / snapshots.length;
 
-    const dividendYield = Number(portfolio.totalValue) > 0
-      ? (Number(portfolio.totalDividends) / Number(portfolio.totalValue)) * 100
-      : 0;
+    const dividendYield =
+      Number(portfolio.totalValue) > 0
+        ? (Number(portfolio.totalDividends) / Number(portfolio.totalValue)) * 100
+        : 0;
 
     return {
       monthlyAverageReturn,

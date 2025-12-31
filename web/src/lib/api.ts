@@ -1,4 +1,17 @@
 import axios from 'axios';
+import {
+  LoginRequest,
+  RegisterRequest,
+  ProfileCreateRequest,
+  ProfileUpdateRequest,
+  ContributionCreateRequest,
+  ContributionUpdateRequest,
+  DividendCreateRequest,
+  DividendUpdateRequest,
+  GoalCreateRequest,
+  GoalUpdateRequest,
+  SimulationCreateRequest,
+} from '../types';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api/v1';
 
@@ -43,9 +56,9 @@ api.interceptors.response.use(
 
 // Auth API
 export const authApi = {
-  register: (data: { email: string; name: string; password: string }) =>
+  register: (data: RegisterRequest) =>
     api.post('/auth/register', data),
-  login: (data: { email: string; password: string }) => 
+  login: (data: LoginRequest) => 
     api.post('/auth/login', data),
 };
 
@@ -58,9 +71,9 @@ export const userApi = {
 // Profile API
 export const profileApi = {
   getRiskProfiles: () => api.get('/profiles/risk-profiles'),
-  createProfile: (data: any) => api.post('/profiles', data),
+  createProfile: (data: ProfileCreateRequest) => api.post('/profiles', data),
   getProfile: () => api.get('/profiles'),
-  updateProfile: (data: any) => api.patch('/profiles', data),
+  updateProfile: (data: ProfileUpdateRequest) => api.patch('/profiles', data),
   completeOnboarding: () => api.post('/profiles/complete-onboarding'),
 };
 
@@ -68,8 +81,8 @@ export const profileApi = {
 export const contributionApi = {
   recordContribution: (data: { monthIndex: number }) => 
     api.post('/contributions/record', data),
-  create: (data: any) => api.post('/contributions', data),
-  update: (id: string, data: any) => api.patch(`/contributions/${id}`, data),
+  create: (data: ContributionCreateRequest) => api.post('/contributions', data),
+  update: (id: string, data: ContributionUpdateRequest) => api.patch(`/contributions/${id}`, data),
   delete: (id: string) => api.delete(`/contributions/${id}`),
   getHistory: (limit?: number) => 
     api.get('/contributions/history', { params: { limit } }),
@@ -92,12 +105,12 @@ export const portfolioApi = {
 
 // Dividend API
 export const dividendApi = {
-  recordDividend: (data: any) => api.post('/dividends/record', data),
+  recordDividend: (data: DividendCreateRequest) => api.post('/dividends/record', data),
   getHistory: (limit?: number) => 
     api.get('/dividends/history', { params: { limit } }),
   getStatistics: () => api.get('/dividends/statistics'),
   getProjection: () => api.get('/dividends/projection'),
-  update: (id: string, data: any) => api.patch(`/dividends/${id}`, data),
+  update: (id: string, data: DividendUpdateRequest) => api.patch(`/dividends/${id}`, data),
   delete: (id: string) => api.delete(`/dividends/${id}`),
   bulkUpdateReinvested: (ids: string[], reinvested: boolean) =>
     api.patch('/dividends/bulk-reinvest', { ids, reinvested }),
@@ -105,10 +118,10 @@ export const dividendApi = {
 
 // Goal API
 export const goalApi = {
-  create: (data: any) => api.post('/goals', data),
+  create: (data: GoalCreateRequest) => api.post('/goals', data),
   getAll: () => api.get('/goals'),
   getOne: (id: string) => api.get(`/goals/${id}`),
-  update: (id: string, data: any) => api.patch(`/goals/${id}`, data),
+  update: (id: string, data: GoalUpdateRequest) => api.patch(`/goals/${id}`, data),
   delete: (id: string) => api.delete(`/goals/${id}`),
   calculateProgress: () => api.post('/goals/calculate-progress'),
   getProjection: (id: string) => api.get(`/goals/${id}/projection`),
@@ -116,7 +129,7 @@ export const goalApi = {
 
 // Simulation API
 export const simulationApi = {
-  create: (data: any) => api.post('/simulations', data),
+  create: (data: SimulationCreateRequest) => api.post('/simulations', data),
   getAll: () => api.get('/simulations'),
   getOne: (id: string) => api.get(`/simulations/${id}`),
   delete: (id: string) => api.delete(`/simulations/${id}`),

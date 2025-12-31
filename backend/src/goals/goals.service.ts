@@ -40,7 +40,10 @@ export class GoalsService {
     return this.findOne(goal.id);
   }
 
-  async findAll(userId: string, pagination?: { page?: number; limit?: number; skip?: number; take?: number }) {
+  async findAll(
+    userId: string,
+    pagination?: { page?: number; limit?: number; skip?: number; take?: number },
+  ) {
     if (!pagination) {
       // Return all goals without pagination (for backward compatibility)
       const goals = await this.prisma.goal.findMany({
@@ -59,10 +62,10 @@ export class GoalsService {
 
       const currentValue = portfolio ? Number(portfolio.totalValue) : 0;
 
-      return goals.map(goal => ({
-      ...goal,
-      currentValue: currentValue,
-    }));
+      return goals.map((goal) => ({
+        ...goal,
+        currentValue: currentValue,
+      }));
     }
 
     // With pagination
@@ -89,7 +92,11 @@ export class GoalsService {
 
     const currentValue = portfolio ? Number(portfolio.totalValue) : 0;
 
+<<<<<<< HEAD
+    const data = goals.map((goal) => ({
+=======
     const data = goals.map(goal => ({
+>>>>>>> origin/main
       ...goal,
       currentValue: currentValue,
     }));
@@ -153,7 +160,11 @@ export class GoalsService {
 
   async delete(id: string) {
     const _goal = await this.findOne(id);
+<<<<<<< HEAD
+
+=======
     
+>>>>>>> origin/main
     await this.prisma.goal.delete({
       where: { id },
     });
@@ -163,10 +174,17 @@ export class GoalsService {
 
   async calculateProgress(userId: string) {
     const goals = await this.findAll(userId);
+<<<<<<< HEAD
+
+    // Check if goals is an array (without pagination) or object (with pagination)
+    const goalsToProcess = Array.isArray(goals) ? goals : goals.data;
+
+=======
     
     // Check if goals is an array (without pagination) or object (with pagination)
     const goalsToProcess = Array.isArray(goals) ? goals : goals.data;
     
+>>>>>>> origin/main
     const portfolio = await this.prisma.portfolio.findUnique({
       where: { userId },
     });
@@ -186,7 +204,11 @@ export class GoalsService {
 
       await this.prisma.goal.update({
         where: { id: goal.id },
+<<<<<<< HEAD
+        data: {
+=======
         data: { 
+>>>>>>> origin/main
           progress: cappedProgress,
           achieved: isAchieved,
           achievedAt: isAchieved && !goal.achieved ? new Date() : goal.achievedAt,
@@ -211,8 +233,13 @@ export class GoalsService {
     // Return goals with currentValue added
     const updatedGoals = await this.findAll(userId);
     const updatedGoalsArray = Array.isArray(updatedGoals) ? updatedGoals : updatedGoals.data;
+<<<<<<< HEAD
+
+    return updatedGoalsArray.map((goal) => ({
+=======
     
     return updatedGoalsArray.map(goal => ({
+>>>>>>> origin/main
       ...goal,
       currentValue: currentValue,
     }));
@@ -220,7 +247,7 @@ export class GoalsService {
 
   async getGoalProjection(userId: string, goalId: string) {
     const goal = await this.findOne(goalId);
-    
+
     const portfolio = await this.prisma.portfolio.findUnique({
       where: { userId },
     });

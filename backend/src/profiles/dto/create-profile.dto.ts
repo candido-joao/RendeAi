@@ -7,18 +7,18 @@ export class CreateProfileDto {
   @IsEnum(RiskProfileType)
   riskProfileType: RiskProfileType;
 
-  @ApiProperty({ example: 5000.00 })
+  @ApiProperty({ example: 5000.0 })
   @IsNumber()
   @Min(0)
   monthlyIncome: number;
 
-  @ApiProperty({ required: false, example: 10000.00 })
+  @ApiProperty({ required: false, example: 10000.0 })
   @IsNumber()
   @Min(0)
   @IsOptional()
   currentSavings?: number;
 
-  @ApiProperty({ required: false, example: 750.00 })
+  @ApiProperty({ required: false, example: 750.0 })
   @IsNumber()
   @Min(0)
   @IsOptional()
@@ -29,7 +29,7 @@ export class CreateProfileDto {
   @IsOptional()
   escalationType?: ContributionEscalationType;
 
-  @ApiProperty({ required: false, example: 100.00 })
+  @ApiProperty({ required: false, example: 100.0 })
   @IsNumber()
   @Min(0)
   @IsOptional()

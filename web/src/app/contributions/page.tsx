@@ -8,16 +8,17 @@ import { useAuthStore } from '@/store/auth';
 import AppLayout from '@/components/AppLayout';
 import CurrencyInput from '@/components/CurrencyInput';
 import { parseCurrencyInput } from '@/lib/utils';
+import { Contribution, UserProfile } from '@/types';
 
 export default function ContributionsPage() {
   const router = useRouter();
   const { token, _hasHydrated } = useAuthStore();
   const queryClient = useQueryClient();
-  const [contributions, setContributions] = useState<any[]>([]);
+  const [contributions, setContributions] = useState<Contribution[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [profile, setProfile] = useState<any>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
   
   const months = [
     'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -84,7 +85,9 @@ export default function ContributionsPage() {
   const loadContributions = async () => {
     try {
       const response = await contributionApi.getHistory();
-      setContributions(response.data);
+      // Handle paginated response
+      const data = response.data?.data || response.data || [];
+      setContributions(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Error loading contributions:', error);
     } finally {
@@ -105,13 +108,13 @@ export default function ContributionsPage() {
     }
 
     try {
-      const payload: any = {
+      const payload = {
         amount: parseCurrencyInput(formData.amount),
         stocksAmount: parseCurrencyInput(formData.stocksAmount),
-        fundsAmount: parseCurrencyInput(formData.fundsAmount),
-        fixedIncomeAmount: parseCurrencyInput(formData.fixedIncomeAmount),
-        contributionDate: formData.contributionDate,
-        monthIndex: formData.monthIndex,
+        bondsAmount: parseCurrencyInput(formData.fundsAmount),
+        internationalAmount: parseCurrencyInput(formData.fixedIncomeAmount),
+        date: formData.contributionDate,
+        monthIndex: Number(formData.monthIndex),
       };
 
       if (editingId) {
@@ -131,16 +134,17 @@ export default function ContributionsPage() {
       setEditingId(null);
       resetForm();
       loadContributions();
-    } catch (error: any) {
-      alert('Erro: ' + (error.response?.data?.message || error.message));
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
+      alert('Erro: ' + (err.response?.data?.message || err.message));
     }
   };
 
-  const handleEdit = (contribution: any) => {
+  const handleEdit = (contribution: Contribution) => {
     setEditingId(contribution.id);
-    const formatValue = (value: any) => {
+    const formatValue = (value: number) => {
       if (!value) return '';
-      return parseFloat(value).toLocaleString('pt-BR', {
+      return parseFloat(value.toString()).toLocaleString('pt-BR', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       });
@@ -149,9 +153,9 @@ export default function ContributionsPage() {
       monthIndex: contribution.monthIndex,
       amount: formatValue(contribution.amount),
       stocksAmount: formatValue(contribution.stocksAmount),
-      fundsAmount: formatValue(contribution.fundsAmount),
-      fixedIncomeAmount: formatValue(contribution.fixedIncomeAmount),
-      contributionDate: toInputDate(contribution.contributionDate),
+      fundsAmount: formatValue(contribution.bondsAmount),
+      fixedIncomeAmount: formatValue(contribution.internationalAmount),
+      contributionDate: toInputDate(contribution.date),
     });
     setShowForm(true);
     // Scroll to form
@@ -173,15 +177,17 @@ export default function ContributionsPage() {
       queryClient.invalidateQueries({ queryKey: ['goals'] });
       alert('Contribuição excluída com sucesso!');
       loadContributions();
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
       console.error('Error deleting contribution:', error);
-      alert('Erro ao excluir: ' + (error.response?.data?.message || error.message));
+      alert('Erro ao excluir: ' + (err.response?.data?.message || err.message));
     }
   };
 
   const resetForm = () => {
-    const amount = profile?.monthlyContribution || 0;
-    const allocation = profile?.allocationRules?.[0];
+    const amount = profile?.monthlyContributionGoal || 0;
+    // No allocation rules in current profile type, use default allocations
+    const allocation = profile?.riskProfile?.recommendedAllocation;
     const formatValue = (val: number) => {
       return val.toLocaleString('pt-BR', {
         minimumFractionDigits: 2,
@@ -191,9 +197,9 @@ export default function ContributionsPage() {
     setFormData({
       monthIndex: 0,
       amount: formatValue(amount),
-      stocksAmount: allocation ? formatValue((amount * allocation.stocksPercentage) / 100) : '',
-      fundsAmount: allocation ? formatValue((amount * allocation.fundsPercentage) / 100) : '',
-      fixedIncomeAmount: allocation ? formatValue((amount * allocation.fixedIncomePercentage) / 100) : '',
+      stocksAmount: allocation ? formatValue((amount * allocation.stocks) / 100) : '',
+      fundsAmount: allocation ? formatValue((amount * allocation.bonds) / 100) : '',
+      fixedIncomeAmount: allocation ? formatValue((amount * allocation.international) / 100) : '',
       contributionDate: new Date().toISOString().split('T')[0],
     });
   };
@@ -227,14 +233,14 @@ export default function ContributionsPage() {
     }
     
     // Pega a regra de alocação ativa
-    const allocation = profile?.allocationRules?.[0];
+    const allocation = profile?.riskProfile?.recommendedAllocation;
     console.log('Allocation encontrada:', allocation);
     
     // Preenche automaticamente baseado no perfil
     if (allocation) {
-      const stocksValue = (amount * allocation.stocksPercentage) / 100;
-      const fundsValue = (amount * allocation.fundsPercentage) / 100;
-      const fixedIncomeValue = (amount * allocation.fixedIncomePercentage) / 100;
+      const stocksValue = (amount * allocation.stocks) / 100;
+      const fundsValue = (amount * allocation.bonds) / 100;
+      const fixedIncomeValue = (amount * allocation.international) / 100;
       
       console.log('Calculando distribuição:');
       console.log('Ações:', stocksValue, '→', formatValue(stocksValue));
@@ -260,11 +266,12 @@ export default function ContributionsPage() {
 
   const _handleRecord = async () => {
     try {
-      await contributionApi.recordContribution({ monthIndex: formData.monthIndex });
+      await contributionApi.recordContribution({ monthIndex: Number(formData.monthIndex) });
       alert('Contribuição registrada com sucesso!');
       loadContributions();
-    } catch (error: any) {
-      alert('Erro: ' + (error.response?.data?.message || error.message));
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
+      alert('Erro: ' + (err.response?.data?.message || err.message));
     }
   };
 
@@ -352,11 +359,11 @@ export default function ContributionsPage() {
 
                 <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
                   <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                    Distribuição dos Valores {profile?.allocationRules?.[0] && '(Sugerido baseado no seu perfil)'}
+                    Distribuição dos Valores {profile?.riskProfile?.recommendedAllocation && '(Sugerido baseado no seu perfil)'}
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <CurrencyInput
-                      label={`Ações * ${profile?.allocationRules?.[0] ? `(${profile.allocationRules[0].stocksPercentage}%)` : ''}`}
+                      label={`Ações * ${profile?.riskProfile?.recommendedAllocation ? `(${profile.riskProfile.recommendedAllocation.stocks}%)` : ''}`}
                       id="stocksAmount"
                       value={formData.stocksAmount}
                       onChange={(formatted) => setFormData({ ...formData, stocksAmount: formatted })}
@@ -364,7 +371,7 @@ export default function ContributionsPage() {
                       required
                     />
                     <CurrencyInput
-                      label={`Fundos * ${profile?.allocationRules?.[0] ? `(${profile.allocationRules[0].fundsPercentage}%)` : ''}`}
+                      label={`Fundos * ${profile?.riskProfile?.recommendedAllocation ? `(${profile.riskProfile.recommendedAllocation.bonds}%)` : ''}`}
                       id="fundsAmount"
                       value={formData.fundsAmount}
                       onChange={(formatted) => setFormData({ ...formData, fundsAmount: formatted })}
@@ -372,7 +379,7 @@ export default function ContributionsPage() {
                       required
                     />
                     <CurrencyInput
-                      label={`Renda Fixa * ${profile?.allocationRules?.[0] ? `(${profile.allocationRules[0].fixedIncomePercentage}%)` : ''}`}
+                      label={`Renda Fixa * ${profile?.riskProfile?.recommendedAllocation ? `(${profile.riskProfile.recommendedAllocation.international}%)` : ''}`}
                       id="fixedIncomeAmount"
                       value={formData.fixedIncomeAmount}
                       onChange={(formatted) => setFormData({ ...formData, fixedIncomeAmount: formatted })}
@@ -432,31 +439,29 @@ export default function ContributionsPage() {
                       </td>
                     </tr>
                   ) : (
-                    contributions.map((contribution: any) => (
+                    contributions.map((contribution) => (
                       <tr key={contribution.id}>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
                           {months[contribution.monthIndex] || `Mês ${contribution.monthIndex + 1}`}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                          R$ {parseFloat(contribution.amount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                          R$ {parseFloat(contribution.amount.toString()).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                         </td>
                         <td className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400">
                           <div className="space-y-1">
-                            <div>Ações: R$ {parseFloat(contribution.stocksAmount || 0).toFixed(2)}</div>
-                            <div>Fundos: R$ {parseFloat(contribution.fundsAmount || 0).toFixed(2)}</div>
-                            <div>Renda Fixa: R$ {parseFloat(contribution.fixedIncomeAmount || 0).toFixed(2)}</div>
+                            <div>Ações: R$ {parseFloat((contribution.stocksAmount || 0).toString()).toFixed(2)}</div>
+                            <div>Fundos: R$ {parseFloat((contribution.bondsAmount || 0).toString()).toFixed(2)}</div>
+                            <div>Renda Fixa: R$ {parseFloat((contribution.internationalAmount || 0).toString()).toFixed(2)}</div>
                           </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                          {formatDate(contribution.contributionDate)}
+                          {formatDate(contribution.date)}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                            contribution.isProjected
-                              ? 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-400'
-                              : 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400'
+                            'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400'
                           }`}>
-                            {contribution.isProjected ? 'Projetada' : 'Realizada'}
+                            Realizada
                           </span>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">

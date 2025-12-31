@@ -314,9 +314,9 @@ describe('ProfilesService', () => {
     it('should throw NotFoundException if profile not found on update', async () => {
       mockPrismaService.profile.findUnique.mockResolvedValue(null);
 
-      await expect(
-        service.update('user-1', { monthlyIncome: 6000 }),
-      ).rejects.toThrow(NotFoundException);
+      await expect(service.update('user-1', { monthlyIncome: 6000 })).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
