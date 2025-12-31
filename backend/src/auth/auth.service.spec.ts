@@ -77,7 +77,7 @@ describe('AuthService', () => {
 
     service = module.get<AuthService>(AuthService);
     usersService = module.get<UsersService>(UsersService);
-    prismaService = module.get<PrismaService>(PrismaService);
+    _prismaService = module.get<PrismaService>(PrismaService);
     _jwtService = module.get<JwtService>(JwtService);
 
     jest.clearAllMocks();
