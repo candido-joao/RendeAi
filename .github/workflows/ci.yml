@@ -65,13 +65,21 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/rendeai_test
           JWT_SECRET: test-secret-key-for-ci
 
-      - name: Upload Coverage Reports
-        uses: codecov/codecov-action@v3
+      - name: Upload Coverage Report as Artifact
+        uses: actions/upload-artifact@v3
         if: always()
         with:
-          files: ./backend/coverage/lcov.info
-          flags: backend
-          name: backend-coverage
+          name: backend-coverage-report
+          path: ./backend/coverage/
+          retention-days: 30
+
+      # Opcional: Remova o comentário abaixo se decidir usar Codecov (apenas para repos públicos)
+      # - name: Upload to Codecov
+      #   uses: codecov/codecov-action@v3
+      #   with:
+      #     files: ./backend/coverage/lcov.info
+      #     flags: backend
+      #     token: ${{ secrets.CODECOV_TOKEN }}
 
       - name: Comment Test Coverage on PR
         if: github.event_name == 'pull_request'

@@ -1,5 +1,11 @@
 # RendeAí
 
+[![CI/CD Pipeline](https://github.com/candido-joao/RendeAi/actions/workflows/ci.yml/badge.svg)](https://github.com/candido-joao/RendeAi/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Node](https://img.shields.io/badge/node-%3E%3D20.0.0-brightgreen)](https://nodejs.org)
+[![TypeScript](https://img.shields.io/badge/typescript-5.3-blue)](https://www.typescriptlang.org/)
+[![Tests](https://img.shields.io/badge/tests-95%20passing-success)](https://github.com/candido-joao/RendeAi/actions)
+
 **Uma plataforma escalável de finanças pessoais focada em investimentos de longo prazo e acumulação de patrimônio baseada em dividendos.**
 
 ## 🎯 Filosofia Central
