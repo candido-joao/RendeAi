@@ -2,7 +2,7 @@ import { Injectable, NotFoundException, BadRequestException } from '@nestjs/comm
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateProfileDto } from './dto/create-profile.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
-import { RiskProfileType, ContributionEscalationType } from '@prisma/client';
+import { ContributionEscalationType } from '@prisma/client';
 
 @Injectable()
 export class ProfilesService {
@@ -15,7 +15,7 @@ export class ProfilesService {
     });
 
     if (existingProfile) {
-      throw new BadRequestException('Profile already exists for this user');
+      throw new BadRequestException('Perfil já existe para este usuário');
     }
 
     // Get risk profile defaults
@@ -24,7 +24,7 @@ export class ProfilesService {
     });
 
     if (!riskProfile) {
-      throw new NotFoundException('Risk profile not found');
+      throw new NotFoundException('Perfil de risco não encontrado');
     }
 
     // Create profile with defaults from risk profile
@@ -88,7 +88,7 @@ export class ProfilesService {
     });
 
     if (!profile) {
-      throw new NotFoundException('Profile not found');
+      throw new NotFoundException('Perfil não encontrado');
     }
 
     return profile;
@@ -102,7 +102,7 @@ export class ProfilesService {
                                      updateProfileDto.currentSavings !== Number(profile.currentSavings);
 
     // Update profile basic info (including risk profile type if changed)
-    const updatedProfile = await this.prisma.profile.update({
+    const _updatedProfile = await this.prisma.profile.update({
       where: { userId },
       data: {
         riskProfileType: updateProfileDto.riskProfileType,

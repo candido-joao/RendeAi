@@ -1,8 +1,10 @@
-import { Controller, Get, Post, Query, UseGuards, Request, Body } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse, ApiQuery } from '@nestjs/swagger';
+import { Controller, Get, Post, Patch, Delete, Query, UseGuards, Request, Body, Param } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
 import { DividendsService } from './dividends.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { PaginationDto } from '../common/dto/pagination.dto';
 import { RecordDividendDto } from './dto/record-dividend.dto';
+import { BulkUpdateReinvestedDto } from './dto/bulk-update-reinvested.dto';
 
 @ApiTags('dividends')
 @ApiBearerAuth('JWT-auth')
@@ -19,12 +21,10 @@ export class DividendsController {
   }
 
   @Get('history')
-  @ApiOperation({ summary: 'Get dividend history' })
-  @ApiQuery({ name: 'limit', required: false, type: Number })
-  @ApiResponse({ status: 200, description: 'Dividend history retrieved' })
-  async getHistory(@Request() req: any, @Query('limit') limit?: string) {
-    const limitNum = limit ? parseInt(limit, 10) : undefined;
-    return this.dividendsService.getDividendHistory(req.user.userId, limitNum);
+  @ApiOperation({ summary: 'Get dividend history with pagination' })
+  @ApiResponse({ status: 200, description: 'Paginated dividend history retrieved' })
+  async getHistory(@Request() req: any, @Query() pagination: PaginationDto) {
+    return this.dividendsService.getDividendHistory(req.user.userId, pagination);
   }
 
   @Get('statistics')
@@ -39,5 +39,33 @@ export class DividendsController {
   @ApiResponse({ status: 200, description: 'Projection calculated' })
   async getProjection(@Request() req: any) {
     return this.dividendsService.getMonthlyDividendProjection(req.user.userId);
+  }
+
+  @Patch('bulk-reinvest')
+  @ApiOperation({ summary: 'Bulk update reinvested status' })
+  @ApiResponse({ status: 200, description: 'Dividends updated' })
+  async bulkUpdateReinvested(
+    @Request() req: any,
+    @Body() body: BulkUpdateReinvestedDto,
+  ) {
+    return this.dividendsService.bulkUpdateReinvested(req.user.userId, body.ids, body.reinvested);
+  }
+
+  @Patch(':id')
+  @ApiOperation({ summary: 'Update a dividend' })
+  @ApiResponse({ status: 200, description: 'Dividend updated' })
+  async updateDividend(
+    @Request() req: any,
+    @Param('id') id: string,
+    @Body() dto: RecordDividendDto,
+  ) {
+    return this.dividendsService.updateDividend(req.user.userId, id, dto);
+  }
+
+  @Delete(':id')
+  @ApiOperation({ summary: 'Delete a dividend' })
+  @ApiResponse({ status: 200, description: 'Dividend deleted' })
+  async deleteDividend(@Request() req: any, @Param('id') id: string) {
+    return this.dividendsService.deleteDividend(req.user.userId, id);
   }
 }

@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Head from 'next/head';
 import { useQueryClient } from '@tanstack/react-query';
 import { contributionApi, profileApi } from '@/lib/api';
 import { useAuthStore } from '@/store/auth';
 import AppLayout from '@/components/AppLayout';
+import CurrencyInput from '@/components/CurrencyInput';
+import { parseCurrencyInput } from '@/lib/utils';
 
 export default function ContributionsPage() {
   const router = useRouter();
@@ -66,21 +67,17 @@ export default function ContributionsPage() {
 
   const loadProfile = async () => {
     try {
-      const response = await profileApi.get();
+      console.log('Carregando perfil...');
+      const response = await profileApi.getProfile();
+      console.log('Perfil carregado completo:', JSON.stringify(response.data, null, 2));
+      console.log('Allocation no perfil:', response.data?.allocation);
+      console.log('allocationRules no perfil:', response.data?.allocationRules);
       setProfile(response.data);
-      // Sugerir distribuição baseada no perfil
-      if (response.data?.allocation) {
-        const amount = response.data.monthlyContribution || 0;
-        setFormData(prev => ({
-          ...prev,
-          amount: amount.toString(),
-          stocksAmount: ((amount * response.data.allocation.stocksPercentage) / 100).toFixed(2),
-          fundsAmount: ((amount * response.data.allocation.fundsPercentage) / 100).toFixed(2),
-          fixedIncomeAmount: ((amount * response.data.allocation.fixedIncomePercentage) / 100).toFixed(2),
-        }));
-      }
+      // Não preenche automaticamente no load, apenas armazena o perfil
+      // O usuário vai digitar o valor total e a distribuição será calculada
     } catch (error) {
       console.error('Error loading profile:', error);
+      console.error('Error details:', error.response?.data || error.message);
     }
   };
 
@@ -98,28 +95,24 @@ export default function ContributionsPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    const total = parseFloat(formData.stocksAmount || '0') + 
-                  parseFloat(formData.fundsAmount || '0') + 
-                  parseFloat(formData.fixedIncomeAmount || '0');
+    const total = parseCurrencyInput(formData.stocksAmount) + 
+                  parseCurrencyInput(formData.fundsAmount) + 
+                  parseCurrencyInput(formData.fixedIncomeAmount);
     
-    if (total.toFixed(2) !== parseFloat(formData.amount).toFixed(2)) {
+    if (total.toFixed(2) !== parseCurrencyInput(formData.amount).toFixed(2)) {
       alert('A soma dos valores de Ações, Fundos e Renda Fixa deve ser igual ao valor total da contribuição');
       return;
     }
 
     try {
       const payload: any = {
-        amount: parseFloat(formData.amount),
-        stocksAmount: parseFloat(formData.stocksAmount),
-        fundsAmount: parseFloat(formData.fundsAmount),
-        fixedIncomeAmount: parseFloat(formData.fixedIncomeAmount),
+        amount: parseCurrencyInput(formData.amount),
+        stocksAmount: parseCurrencyInput(formData.stocksAmount),
+        fundsAmount: parseCurrencyInput(formData.fundsAmount),
+        fixedIncomeAmount: parseCurrencyInput(formData.fixedIncomeAmount),
         contributionDate: formData.contributionDate,
+        monthIndex: formData.monthIndex,
       };
-
-      // monthIndex só é enviado ao criar uma nova contribuição
-      if (!editingId) {
-        payload.monthIndex = formData.monthIndex;
-      }
 
       if (editingId) {
         await contributionApi.update(editingId, payload);
@@ -128,6 +121,11 @@ export default function ContributionsPage() {
         await contributionApi.create(payload);
         alert('Contribuição registrada com sucesso!');
       }
+      
+      // Invalida cache para atualizar dashboard e metas
+      queryClient.invalidateQueries({ queryKey: ['portfolio-summary'] });
+      queryClient.invalidateQueries({ queryKey: ['contribution-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['goals'] });
       
       setShowForm(false);
       setEditingId(null);
@@ -140,12 +138,19 @@ export default function ContributionsPage() {
 
   const handleEdit = (contribution: any) => {
     setEditingId(contribution.id);
+    const formatValue = (value: any) => {
+      if (!value) return '';
+      return parseFloat(value).toLocaleString('pt-BR', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+    };
     setFormData({
       monthIndex: contribution.monthIndex,
-      amount: (contribution.amount || 0).toString(),
-      stocksAmount: (contribution.stocksAmount || 0).toString(),
-      fundsAmount: (contribution.fundsAmount || 0).toString(),
-      fixedIncomeAmount: (contribution.fixedIncomeAmount || 0).toString(),
+      amount: formatValue(contribution.amount),
+      stocksAmount: formatValue(contribution.stocksAmount),
+      fundsAmount: formatValue(contribution.fundsAmount),
+      fixedIncomeAmount: formatValue(contribution.fixedIncomeAmount),
       contributionDate: toInputDate(contribution.contributionDate),
     });
     setShowForm(true);
@@ -165,6 +170,7 @@ export default function ContributionsPage() {
       // Invalida o cache do portfólio para forçar atualização no dashboard
       queryClient.invalidateQueries({ queryKey: ['portfolio-summary'] });
       queryClient.invalidateQueries({ queryKey: ['contribution-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['goals'] });
       alert('Contribuição excluída com sucesso!');
       loadContributions();
     } catch (error: any) {
@@ -175,28 +181,84 @@ export default function ContributionsPage() {
 
   const resetForm = () => {
     const amount = profile?.monthlyContribution || 0;
+    const allocation = profile?.allocationRules?.[0];
+    const formatValue = (val: number) => {
+      return val.toLocaleString('pt-BR', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+    };
     setFormData({
       monthIndex: 0,
-      amount: amount.toString(),
-      stocksAmount: profile?.allocation ? ((amount * profile.allocation.stocksPercentage) / 100).toFixed(2) : '',
-      fundsAmount: profile?.allocation ? ((amount * profile.allocation.fundsPercentage) / 100).toFixed(2) : '',
-      fixedIncomeAmount: profile?.allocation ? ((amount * profile.allocation.fixedIncomePercentage) / 100).toFixed(2) : '',
+      amount: formatValue(amount),
+      stocksAmount: allocation ? formatValue((amount * allocation.stocksPercentage) / 100) : '',
+      fundsAmount: allocation ? formatValue((amount * allocation.fundsPercentage) / 100) : '',
+      fixedIncomeAmount: allocation ? formatValue((amount * allocation.fixedIncomePercentage) / 100) : '',
       contributionDate: new Date().toISOString().split('T')[0],
     });
   };
 
   const handleAmountChange = (value: string) => {
-    const amount = parseFloat(value) || 0;
-    setFormData({
-      ...formData,
-      amount: value,
-      stocksAmount: profile?.allocation ? ((amount * profile.allocation.stocksPercentage) / 100).toFixed(2) : '',
-      fundsAmount: profile?.allocation ? ((amount * profile.allocation.fundsPercentage) / 100).toFixed(2) : '',
-      fixedIncomeAmount: profile?.allocation ? ((amount * profile.allocation.fixedIncomePercentage) / 100).toFixed(2) : '',
-    });
+    console.log('=== handleAmountChange chamada ===');
+    console.log('Valor recebido:', value);
+    console.log('Profile carregado:', profile);
+    
+    const amount = parseCurrencyInput(value);
+    console.log('Amount parseado:', amount);
+    
+    const formatValue = (val: number) => {
+      return val.toLocaleString('pt-BR', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+    };
+    
+    // Se o valor estiver vazio, limpa os campos de distribuição
+    if (!value || amount === 0) {
+      console.log('Valor vazio ou zero, limpando campos');
+      setFormData({
+        ...formData,
+        amount: value,
+        stocksAmount: '',
+        fundsAmount: '',
+        fixedIncomeAmount: '',
+      });
+      return;
+    }
+    
+    // Pega a regra de alocação ativa
+    const allocation = profile?.allocationRules?.[0];
+    console.log('Allocation encontrada:', allocation);
+    
+    // Preenche automaticamente baseado no perfil
+    if (allocation) {
+      const stocksValue = (amount * allocation.stocksPercentage) / 100;
+      const fundsValue = (amount * allocation.fundsPercentage) / 100;
+      const fixedIncomeValue = (amount * allocation.fixedIncomePercentage) / 100;
+      
+      console.log('Calculando distribuição:');
+      console.log('Ações:', stocksValue, '→', formatValue(stocksValue));
+      console.log('Fundos:', fundsValue, '→', formatValue(fundsValue));
+      console.log('Renda Fixa:', fixedIncomeValue, '→', formatValue(fixedIncomeValue));
+      
+      setFormData({
+        ...formData,
+        amount: value,
+        stocksAmount: formatValue(stocksValue),
+        fundsAmount: formatValue(fundsValue),
+        fixedIncomeAmount: formatValue(fixedIncomeValue),
+      });
+    } else {
+      console.log('Allocation não existe, apenas atualizando amount');
+      // Se não houver perfil, apenas atualiza o valor total
+      setFormData({
+        ...formData,
+        amount: value,
+      });
+    }
   };
 
-  const handleRecord = async () => {
+  const _handleRecord = async () => {
     try {
       await contributionApi.recordContribution({ monthIndex: formData.monthIndex });
       alert('Contribuição registrada com sucesso!');
@@ -266,20 +328,14 @@ export default function ContributionsPage() {
                       ))}
                     </select>
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                      Valor Total *
-                    </label>
-                    <input
-                      type="number"
-                      required
-                      step="0.01"
-                      value={formData.amount}
-                      onChange={(e) => handleAmountChange(e.target.value)}
-                      className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-                      placeholder="300.00"
-                    />
-                  </div>
+                  <CurrencyInput
+                    label="Valor Total *"
+                    id="amount"
+                    value={formData.amount}
+                    onChange={(formatted) => handleAmountChange(formatted)}
+                    placeholder="300,00"
+                    required
+                  />
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                       Data da Contribuição *
@@ -296,54 +352,36 @@ export default function ContributionsPage() {
 
                 <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
                   <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                    Distribuição dos Valores {profile?.allocation && '(Sugerido baseado no seu perfil)'}
+                    Distribuição dos Valores {profile?.allocationRules?.[0] && '(Sugerido baseado no seu perfil)'}
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                        Ações * {profile?.allocation && `(${profile.allocation.stocksPercentage}%)`}
-                      </label>
-                      <input
-                        type="number"
-                        required
-                        step="0.01"
-                        value={formData.stocksAmount}
-                        onChange={(e) => setFormData({ ...formData, stocksAmount: e.target.value })}
-                        className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-                        placeholder="60.00"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                        Fundos * {profile?.allocation && `(${profile.allocation.fundsPercentage}%)`}
-                      </label>
-                      <input
-                        type="number"
-                        required
-                        step="0.01"
-                        value={formData.fundsAmount}
-                        onChange={(e) => setFormData({ ...formData, fundsAmount: e.target.value })}
-                        className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-                        placeholder="90.00"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                        Renda Fixa * {profile?.allocation && `(${profile.allocation.fixedIncomePercentage}%)`}
-                      </label>
-                      <input
-                        type="number"
-                        required
-                        step="0.01"
-                        value={formData.fixedIncomeAmount}
-                        onChange={(e) => setFormData({ ...formData, fixedIncomeAmount: e.target.value })}
-                        className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-                        placeholder="150.00"
-                      />
-                    </div>
+                    <CurrencyInput
+                      label={`Ações * ${profile?.allocationRules?.[0] ? `(${profile.allocationRules[0].stocksPercentage}%)` : ''}`}
+                      id="stocksAmount"
+                      value={formData.stocksAmount}
+                      onChange={(formatted) => setFormData({ ...formData, stocksAmount: formatted })}
+                      placeholder="0,00"
+                      required
+                    />
+                    <CurrencyInput
+                      label={`Fundos * ${profile?.allocationRules?.[0] ? `(${profile.allocationRules[0].fundsPercentage}%)` : ''}`}
+                      id="fundsAmount"
+                      value={formData.fundsAmount}
+                      onChange={(formatted) => setFormData({ ...formData, fundsAmount: formatted })}
+                      placeholder="0,00"
+                      required
+                    />
+                    <CurrencyInput
+                      label={`Renda Fixa * ${profile?.allocationRules?.[0] ? `(${profile.allocationRules[0].fixedIncomePercentage}%)` : ''}`}
+                      id="fixedIncomeAmount"
+                      value={formData.fixedIncomeAmount}
+                      onChange={(formatted) => setFormData({ ...formData, fixedIncomeAmount: formatted })}
+                      placeholder="0,00"
+                      required
+                    />
                   </div>
                   <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
-                    Total: R$ {(parseFloat(formData.stocksAmount || '0') + parseFloat(formData.fundsAmount || '0') + parseFloat(formData.fixedIncomeAmount || '0')).toFixed(2)}
+                    Total: R$ {(parseCurrencyInput(formData.stocksAmount) + parseCurrencyInput(formData.fundsAmount) + parseCurrencyInput(formData.fixedIncomeAmount)).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </p>
                 </div>
 

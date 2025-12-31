@@ -1,8 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { profileApi } from '@/lib/api';
+import CurrencyInput from '@/components/CurrencyInput';
+import { parseCurrencyInput } from '@/lib/utils';
 
 const riskProfiles = [
   {
@@ -46,9 +48,9 @@ export default function OnboardingPage() {
     try {
       await profileApi.createProfile({
         riskProfileType: selectedProfile,
-        monthlyIncome: parseFloat(monthlyIncome),
-        currentSavings: parseFloat(currentSavings) || 0,
-        monthlyContribution: parseFloat(monthlyContribution) || undefined,
+        monthlyIncome: parseCurrencyInput(monthlyIncome),
+        currentSavings: parseCurrencyInput(currentSavings) || 0,
+        monthlyContribution: parseCurrencyInput(monthlyContribution) || undefined,
       });
 
       await profileApi.completeOnboarding();
@@ -128,37 +130,30 @@ export default function OnboardingPage() {
           <div className="card">
             <h2 className="text-2xl font-bold mb-6">Informações Financeiras</h2>
             <div className="space-y-4">
-              <div>
-                <label className="label">Renda Mensal (R$)</label>
-                <input
-                  type="number"
-                  className="input"
-                  placeholder="5000.00"
-                  value={monthlyIncome}
-                  onChange={(e) => setMonthlyIncome(e.target.value)}
-                  required
-                />
-              </div>
+              <CurrencyInput
+                label="Renda Mensal"
+                id="monthlyIncome"
+                value={monthlyIncome}
+                onChange={(formatted) => setMonthlyIncome(formatted)}
+                placeholder="5.000,00"
+                required
+              />
+
+              <CurrencyInput
+                label="Economia Atual (opcional)"
+                id="currentSavings"
+                value={currentSavings}
+                onChange={(formatted) => setCurrentSavings(formatted)}
+                placeholder="10.000,00"
+              />
 
               <div>
-                <label className="label">Economia Atual (R$) - Opcional</label>
-                <input
-                  type="number"
-                  className="input"
-                  placeholder="10000.00"
-                  value={currentSavings}
-                  onChange={(e) => setCurrentSavings(e.target.value)}
-                />
-              </div>
-
-              <div>
-                <label className="label">Contribuição Mensal Desejada (R$) - Opcional</label>
-                <input
-                  type="number"
-                  className="input"
-                  placeholder="750.00"
+                <CurrencyInput
+                  label="Contribuição Mensal Desejada (opcional)"
+                  id="monthlyContribution"
                   value={monthlyContribution}
-                  onChange={(e) => setMonthlyContribution(e.target.value)}
+                  onChange={(formatted) => setMonthlyContribution(formatted)}
+                  placeholder="750,00"
                 />
                 <p className="text-sm text-gray-500 mt-1">
                   Se não especificado, usaremos o valor padrão do perfil selecionado

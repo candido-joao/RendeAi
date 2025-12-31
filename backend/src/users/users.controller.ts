@@ -12,15 +12,15 @@ export class UsersController {
   constructor(private usersService: UsersService) {}
 
   @Get('me')
-  @ApiOperation({ summary: 'Get current user profile' })
-  @ApiResponse({ status: 200, description: 'User profile retrieved' })
+  @ApiOperation({ summary: 'Obter perfil do usuário atual' })
+  @ApiResponse({ status: 200, description: 'Perfil do usuário recuperado' })
   async getProfile(@Request() req: any) {
     return this.usersService.findOne(req.user.userId);
   }
 
   @Patch('me')
-  @ApiOperation({ summary: 'Update current user profile' })
-  @ApiResponse({ status: 200, description: 'User profile updated' })
+  @ApiOperation({ summary: 'Atualizar perfil do usuário atual' })
+  @ApiResponse({ status: 200, description: 'Perfil do usuário atualizado' })
   async updateProfile(@Request() req: any, @Body() updateUserDto: UpdateUserDto) {
     return this.usersService.update(req.user.userId, updateUserDto);
   }

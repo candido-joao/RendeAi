@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Home, DollarSign, Target, TrendingUp, Settings, LogOut } from 'lucide-react'
+import { Home, DollarSign, Target, TrendingUp, Settings, LogOut, Coins } from 'lucide-react'
 import { useAuthStore } from '@/store/auth'
 
 export default function Sidebar() {
@@ -10,6 +10,7 @@ export default function Sidebar() {
   const navigation = [
     { name: 'Dashboard', href: '/dashboard', icon: Home },
     { name: 'Contribuições', href: '/contributions', icon: DollarSign },
+    { name: 'Dividendos', href: '/dividends', icon: Coins },
     { name: 'Metas', href: '/goals', icon: Target },
     { name: 'Simulações', href: '/simulations', icon: TrendingUp },
     { name: 'Configurações', href: '/settings', icon: Settings },

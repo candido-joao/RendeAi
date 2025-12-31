@@ -21,7 +21,7 @@ export class PortfoliosService {
     });
 
     if (!portfolio) {
-      throw new NotFoundException('Portfolio not found');
+      throw new NotFoundException('Portfólio não encontrado');
     }
 
     return portfolio;
@@ -30,7 +30,8 @@ export class PortfoliosService {
   async getPortfolioSummary(userId: string) {
     const portfolio = await this.getPortfolio(userId);
 
-    const totalReturn = Number(portfolio.totalValue) - Number(portfolio.totalContributed);
+    // Retorno = Dividendos recebidos (ganhos reais)
+    const totalReturn = Number(portfolio.totalDividends);
     const returnPercentage = Number(portfolio.totalContributed) > 0
       ? (totalReturn / Number(portfolio.totalContributed)) * 100
       : 0;
@@ -71,7 +72,7 @@ export class PortfoliosService {
     });
 
     if (!portfolio) {
-      throw new NotFoundException('Portfolio not found');
+      throw new NotFoundException('Portfólio não encontrado');
     }
 
     const snapshotDate = new Date();
@@ -97,7 +98,7 @@ export class PortfoliosService {
     });
 
     if (!portfolio) {
-      throw new NotFoundException('Portfolio not found');
+      throw new NotFoundException('Portfólio não encontrado');
     }
 
     const snapshots = await this.prisma.snapshot.findMany({
@@ -122,7 +123,7 @@ export class PortfoliosService {
     });
 
     if (!portfolio) {
-      throw new NotFoundException('Portfolio not found');
+      throw new NotFoundException('Portfólio não encontrado');
     }
 
     const snapshots = await this.prisma.snapshot.findMany({

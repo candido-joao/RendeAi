@@ -26,11 +26,8 @@ export class DividendsService {
       },
     });
 
-    // Update portfolio with dividend (reinvested by default)
-    if (dividend.reinvested) {
-      await this.reinvestDividend(userId, dto.amount, dto.source);
-    }
-
+    // Update portfolio totals - sempre soma, pois totalDividends = quanto rendeu
+    // Flag reinvested é apenas para controle (saber que foi reaplicado)
     await this.prisma.portfolio.update({
       where: { userId },
       data: {
@@ -42,7 +39,12 @@ export class DividendsService {
     return dividend;
   }
 
-  async getDividendHistory(userId: string, limit?: number) {
+  async getDividendHistory(userId: string, pagination?: { page?: number; limit?: number; skip?: number; take?: number }) {
+    const page = pagination?.page || 1;
+    const limit = pagination?.limit || 10;
+    const skip = pagination?.skip !== undefined ? pagination.skip : (page - 1) * limit;
+    const take = pagination?.take || limit;
+
     const portfolio = await this.prisma.portfolio.findUnique({
       where: { userId },
     });
@@ -51,11 +53,29 @@ export class DividendsService {
       throw new NotFoundException('Portfolio not found');
     }
 
-    return this.prisma.dividend.findMany({
-      where: { portfolioId: portfolio.id },
-      orderBy: { paymentDate: 'desc' },
-      take: limit,
-    });
+    const [data, total] = await Promise.all([
+      this.prisma.dividend.findMany({
+        where: { portfolioId: portfolio.id },
+        orderBy: { paymentDate: 'desc' },
+        skip: skip,
+        take: take,
+      }),
+      this.prisma.dividend.count({
+        where: { portfolioId: portfolio.id },
+      }),
+    ]);
+
+    return {
+      data,
+      meta: {
+        page: page,
+        limit: limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+        hasNextPage: page * limit < total,
+        hasPrevPage: page > 1,
+      },
+    };
   }
 
   async getDividendStatistics(userId: string) {
@@ -128,50 +148,130 @@ export class DividendsService {
     };
   }
 
-  private async reinvestDividend(userId: string, amount: number, source: string) {
-    const profile = await this.prisma.profile.findUnique({
+  async updateDividend(userId: string, dividendId: string, dto: RecordDividendDto) {
+    const portfolio = await this.prisma.portfolio.findUnique({
       where: { userId },
-      include: {
-        allocationRules: {
-          where: { isActive: true },
-          orderBy: { createdAt: 'desc' },
-          take: 1,
-        },
+    });
+
+    if (!portfolio) {
+      throw new NotFoundException('Portfolio not found');
+    }
+
+    const existingDividend = await this.prisma.dividend.findUnique({
+      where: { id: dividendId },
+    });
+
+    if (!existingDividend || existingDividend.portfolioId !== portfolio.id) {
+      throw new NotFoundException('Dividend not found');
+    }
+
+    const oldAmount = Number(existingDividend.amount);
+    const newAmount = dto.amount;
+    const difference = newAmount - oldAmount;
+
+    const updatedDividend = await this.prisma.dividend.update({
+      where: { id: dividendId },
+      data: {
+        amount: dto.amount,
+        monthIndex: dto.monthIndex,
+        source: dto.source,
+        paymentDate: dto.paymentDate || existingDividend.paymentDate,
+        reinvested: dto.reinvested ?? existingDividend.reinvested,
       },
     });
 
-    if (!profile || !profile.allocationRules || profile.allocationRules.length === 0) {
-      throw new NotFoundException('Allocation rules not found');
+    // Update portfolio totals - ajustar pela diferença de valor
+    // Flag reinvested não interfere, é apenas controle visual
+    if (difference !== 0) {
+      await this.prisma.portfolio.update({
+        where: { userId },
+        data: {
+          totalDividends: { increment: difference },
+          lastCalculatedAt: new Date(),
+        },
+      });
     }
 
-    const allocation = profile.allocationRules[0];
-    
-    // Reinvest based on source or allocation rules
-    let stocksAmount = 0;
-    let fundsAmount = 0;
-    let fixedIncomeAmount = 0;
+    return updatedDividend;
+  }
 
-    if (source === 'Stocks') {
-      stocksAmount = amount;
-    } else if (source === 'Funds') {
-      fundsAmount = amount;
-    } else if (source === 'Fixed Income') {
-      fixedIncomeAmount = amount;
-    } else {
-      // Distribute according to allocation rules
-      stocksAmount = (amount * allocation.stocksPercentage) / 100;
-      fundsAmount = (amount * allocation.fundsPercentage) / 100;
-      fixedIncomeAmount = (amount * allocation.fixedIncomePercentage) / 100;
+  async deleteDividend(userId: string, dividendId: string) {
+    const portfolio = await this.prisma.portfolio.findUnique({
+      where: { userId },
+    });
+
+    if (!portfolio) {
+      throw new NotFoundException('Portfolio not found');
     }
 
+    const dividend = await this.prisma.dividend.findUnique({
+      where: { id: dividendId },
+    });
+
+    if (!dividend || dividend.portfolioId !== portfolio.id) {
+      throw new NotFoundException('Dividend not found');
+    }
+
+    await this.prisma.dividend.delete({
+      where: { id: dividendId },
+    });
+
+    // Update portfolio totals - sempre decrementar
+    // Flag reinvested não interfere, é apenas controle visual
     await this.prisma.portfolio.update({
       where: { userId },
       data: {
-        totalValue: { increment: amount },
-        stocksValue: { increment: stocksAmount },
-        fundsValue: { increment: fundsAmount },
-        fixedIncomeValue: { increment: fixedIncomeAmount },
+        totalDividends: { decrement: Number(dividend.amount) },
+        lastCalculatedAt: new Date(),
       },
     });
+
+    return { message: 'Dividend deleted successfully' };
+  }
+
+  async bulkUpdateReinvested(userId: string, dividendIds: string[], reinvested: boolean) {
+    const portfolio = await this.prisma.portfolio.findUnique({
+      where: { userId },
+    });
+
+    if (!portfolio) {
+      throw new NotFoundException('Portfolio not found');
+    }
+
+    // Verificar se todos os dividendos pertencem ao usuário
+    const dividends = await this.prisma.dividend.findMany({
+      where: {
+        id: { in: dividendIds },
+        portfolioId: portfolio.id,
+      },
+    });
+
+    if (dividends.length !== dividendIds.length) {
+      throw new NotFoundException('Some dividends not found or do not belong to user');
+    }
+
+    // Atualizar todos de uma vez
+    await this.prisma.dividend.updateMany({
+      where: {
+        id: { in: dividendIds },
+        portfolioId: portfolio.id,
+      },
+      data: {
+        reinvested,
+      },
+    });
+
+    return { 
+      message: `${dividends.length} dividend(s) updated successfully`,
+      updated: dividends.length,
+    };
+  }
+
+  private async reinvestDividend(_userId: string, _amount: number, _source: string) {
+    // Método mantido apenas para compatibilidade, mas não faz nada
+    // O flag reinvested é apenas para controle/saber que foi reaplicado (bola de neve)
+    // totalDividends = quanto rendeu (sempre soma)
+    // totalContributed = quanto colocou (próprio + reinvestido, lançado manualmente)
+    return;
   }
 }

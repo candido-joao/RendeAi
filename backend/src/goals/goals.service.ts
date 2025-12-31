@@ -14,7 +14,7 @@ export class GoalsService {
         title: dto.title,
         targetAmount: dto.targetAmount,
         targetMonthlyDividend: dto.targetMonthlyDividend,
-        targetDate: dto.targetDate,
+        targetDate: dto.targetDate ? new Date(dto.targetDate) : undefined,
         isActive: true,
         progress: 0,
       },
@@ -40,16 +40,71 @@ export class GoalsService {
     return this.findOne(goal.id);
   }
 
-  async findAll(userId: string) {
-    return this.prisma.goal.findMany({
-      where: { userId },
-      include: {
-        milestones: {
-          orderBy: { targetAmount: 'asc' },
+  async findAll(userId: string, pagination?: { page?: number; limit?: number; skip?: number; take?: number }) {
+    if (!pagination) {
+      // Return all goals without pagination (for backward compatibility)
+      const goals = await this.prisma.goal.findMany({
+        where: { userId },
+        include: {
+          milestones: {
+            orderBy: { targetAmount: 'asc' },
+          },
         },
-      },
-      orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: 'desc' },
+      });
+
+      const portfolio = await this.prisma.portfolio.findUnique({
+        where: { userId },
+      });
+
+      const currentValue = portfolio ? Number(portfolio.totalValue) : 0;
+
+      return goals.map(goal => ({
+      ...goal,
+      currentValue: currentValue,
+    }));
+    }
+
+    // With pagination
+    const [goals, total] = await Promise.all([
+      this.prisma.goal.findMany({
+        where: { userId },
+        include: {
+          milestones: {
+            orderBy: { targetAmount: 'asc' },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+        skip: pagination.skip,
+        take: pagination.take,
+      }),
+      this.prisma.goal.count({
+        where: { userId },
+      }),
+    ]);
+
+    const portfolio = await this.prisma.portfolio.findUnique({
+      where: { userId },
     });
+
+    const currentValue = portfolio ? Number(portfolio.totalValue) : 0;
+
+    const data = goals.map(goal => ({
+      ...goal,
+      currentValue: currentValue,
+    }));
+
+    return {
+      data,
+      meta: {
+        page: pagination.page,
+        limit: pagination.limit,
+        total,
+        totalPages: Math.ceil(total / pagination.limit),
+        hasNextPage: pagination.page * pagination.limit < total,
+        hasPrevPage: pagination.page > 1,
+      },
+    };
   }
 
   async findOne(id: string) {
@@ -63,14 +118,23 @@ export class GoalsService {
     });
 
     if (!goal) {
-      throw new NotFoundException('Goal not found');
+      throw new NotFoundException('Meta não encontrada');
     }
 
-    return goal;
+    const portfolio = await this.prisma.portfolio.findUnique({
+      where: { userId: goal.userId },
+    });
+
+    const currentValue = portfolio ? Number(portfolio.totalValue) : 0;
+
+    return {
+      ...goal,
+      currentValue: currentValue,
+    };
   }
 
   async update(id: string, dto: UpdateGoalDto) {
-    const goal = await this.findOne(id);
+    const _goal = await this.findOne(id);
 
     return this.prisma.goal.update({
       where: { id },
@@ -78,7 +142,7 @@ export class GoalsService {
         title: dto.title,
         targetAmount: dto.targetAmount,
         targetMonthlyDividend: dto.targetMonthlyDividend,
-        targetDate: dto.targetDate,
+        targetDate: dto.targetDate ? new Date(dto.targetDate) : undefined,
         isActive: dto.isActive,
       },
       include: {
@@ -88,36 +152,46 @@ export class GoalsService {
   }
 
   async delete(id: string) {
-    const goal = await this.findOne(id);
+    const _goal = await this.findOne(id);
     
     await this.prisma.goal.delete({
       where: { id },
     });
 
-    return { message: 'Goal deleted successfully' };
+    return { message: 'Meta excluída com sucesso' };
   }
 
   async calculateProgress(userId: string) {
     const goals = await this.findAll(userId);
+    
+    // Check if goals is an array (without pagination) or object (with pagination)
+    const goalsToProcess = Array.isArray(goals) ? goals : goals.data;
+    
     const portfolio = await this.prisma.portfolio.findUnique({
       where: { userId },
     });
 
     if (!portfolio) {
-      throw new NotFoundException('Portfolio not found');
+      throw new NotFoundException('Portfólio não encontrado');
     }
 
     const currentValue = Number(portfolio.totalValue);
 
-    for (const goal of goals) {
-      if (!goal.isActive) continue;
+    for (const goal of goalsToProcess) {
+      if (!goal.isActive && goal.achieved) continue; // Pula metas já completadas
 
       const progress = (currentValue / Number(goal.targetAmount)) * 100;
       const cappedProgress = Math.min(progress, 100);
+      const isAchieved = cappedProgress >= 100;
 
       await this.prisma.goal.update({
         where: { id: goal.id },
-        data: { progress: cappedProgress },
+        data: { 
+          progress: cappedProgress,
+          achieved: isAchieved,
+          achievedAt: isAchieved && !goal.achieved ? new Date() : goal.achievedAt,
+          isActive: !isAchieved, // Desativa quando alcançada
+        },
       });
 
       // Check milestones
@@ -134,7 +208,14 @@ export class GoalsService {
       }
     }
 
-    return this.findAll(userId);
+    // Return goals with currentValue added
+    const updatedGoals = await this.findAll(userId);
+    const updatedGoalsArray = Array.isArray(updatedGoals) ? updatedGoals : updatedGoals.data;
+    
+    return updatedGoalsArray.map(goal => ({
+      ...goal,
+      currentValue: currentValue,
+    }));
   }
 
   async getGoalProjection(userId: string, goalId: string) {
@@ -145,7 +226,7 @@ export class GoalsService {
     });
 
     if (!portfolio) {
-      throw new NotFoundException('Portfolio not found');
+      throw new NotFoundException('Portfólio não encontrado');
     }
 
     const profile = await this.prisma.profile.findUnique({
@@ -154,7 +235,7 @@ export class GoalsService {
     });
 
     if (!profile || !profile.contributionRules) {
-      throw new NotFoundException('Profile not found');
+      throw new NotFoundException('Perfil não encontrado');
     }
 
     const currentValue = Number(portfolio.totalValue);

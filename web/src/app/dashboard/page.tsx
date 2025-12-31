@@ -2,7 +2,6 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import Head from 'next/head';
 import { useQuery } from '@tanstack/react-query';
 import { portfolioApi, contributionApi, dividendApi, goalApi } from '@/lib/api';
 import { useAuthStore } from '@/store/auth';
@@ -71,7 +70,8 @@ export default function DashboardPage() {
     );
   }
 
-  const activeGoals = goals?.filter((g: any) => g.isActive) || [];
+  const activeGoals = goals?.filter((g: any) => g.isActive && !g.achieved) || [];
+  const completedGoals = goals?.filter((g: any) => g.achieved) || [];
 
   return (
     <AppLayout>
@@ -95,10 +95,10 @@ export default function DashboardPage() {
             </div>
             <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">Valor Total</p>
             <p className="text-2xl font-bold text-gray-900 dark:text-white">
-              {formatCurrency(portfolio?.totalValue || 0)}
+              {formatCurrency(Number(portfolio?.totalValue) || 0)}
             </p>
             <p className={`text-sm mt-2 ${portfolio?.returnPercentage >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-              {formatPercentage(portfolio?.returnPercentage || 0)} de retorno
+              {formatPercentage(Number(portfolio?.returnPercentage) || 0)} de retorno
             </p>
           </div>
 
@@ -111,7 +111,7 @@ export default function DashboardPage() {
             </div>
             <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">Total Investido</p>
             <p className="text-2xl font-bold text-gray-900 dark:text-white">
-              {formatCurrency(portfolio?.totalContributed || 0)}
+              {formatCurrency(Number(portfolio?.totalContributed) || 0)}
             </p>
             <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">
               {contributionStats?.contributionCount || 0} contribuições
@@ -127,7 +127,7 @@ export default function DashboardPage() {
             </div>
             <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">Dividendos Totais</p>
             <p className="text-2xl font-bold text-gray-900 dark:text-white">
-              {formatCurrency(portfolio?.totalDividends || 0)}
+              {formatCurrency(Number(portfolio?.totalDividends) || 0)}
             </p>
             <p className="text-sm text-gray-600 mt-2">
               {dividendStats?.dividendCount || 0} pagamentos
@@ -145,8 +145,8 @@ export default function DashboardPage() {
             <p className="text-2xl font-bold text-gray-900 dark:text-white">
               {activeGoals.length}
             </p>
-            <p className="text-sm text-gray-600 mt-2">
-              {activeGoals.filter((g: any) => g.progress === 100).length} completas
+            <p className="text-sm text-green-600 dark:text-green-400 mt-2">
+              {completedGoals.length} completadas
             </p>
           </div>
         </div>

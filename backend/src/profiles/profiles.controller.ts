@@ -13,37 +13,37 @@ export class ProfilesController {
   constructor(private profilesService: ProfilesService) {}
 
   @Get('risk-profiles')
-  @ApiOperation({ summary: 'Get all available risk profiles' })
-  @ApiResponse({ status: 200, description: 'Risk profiles retrieved' })
+  @ApiOperation({ summary: 'Obter todos os perfis de risco disponíveis' })
+  @ApiResponse({ status: 200, description: 'Perfis de risco recuperados' })
   async getRiskProfiles() {
     return this.profilesService.getRiskProfiles();
   }
 
   @Post()
-  @ApiOperation({ summary: 'Create user profile (onboarding)' })
-  @ApiResponse({ status: 201, description: 'Profile created' })
-  @ApiResponse({ status: 400, description: 'Bad request' })
+  @ApiOperation({ summary: 'Criar perfil de usuário (onboarding)' })
+  @ApiResponse({ status: 201, description: 'Perfil criado' })
+  @ApiResponse({ status: 400, description: 'Requisição inválida' })
   async create(@Request() req: any, @Body() createProfileDto: CreateProfileDto) {
     return this.profilesService.create(req.user.userId, createProfileDto);
   }
 
   @Get()
-  @ApiOperation({ summary: 'Get current user profile' })
-  @ApiResponse({ status: 200, description: 'Profile retrieved' })
+  @ApiOperation({ summary: 'Obter perfil do usuário atual' })
+  @ApiResponse({ status: 200, description: 'Perfil recuperado' })
   async getProfile(@Request() req: any) {
     return this.profilesService.findByUserId(req.user.userId);
   }
 
   @Patch()
-  @ApiOperation({ summary: 'Update user profile' })
-  @ApiResponse({ status: 200, description: 'Profile updated' })
+  @ApiOperation({ summary: 'Atualizar perfil do usuário' })
+  @ApiResponse({ status: 200, description: 'Perfil atualizado' })
   async update(@Request() req: any, @Body() updateProfileDto: UpdateProfileDto) {
     return this.profilesService.update(req.user.userId, updateProfileDto);
   }
 
   @Post('complete-onboarding')
-  @ApiOperation({ summary: 'Complete onboarding process' })
-  @ApiResponse({ status: 200, description: 'Onboarding completed' })
+  @ApiOperation({ summary: 'Concluir processo de onboarding' })
+  @ApiResponse({ status: 200, description: 'Onboarding concluído' })
   async completeOnboarding(@Request() req: any) {
     return this.profilesService.completeOnboarding(req.user.userId);
   }

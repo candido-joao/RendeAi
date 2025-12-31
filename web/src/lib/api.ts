@@ -28,8 +28,14 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      localStorage.removeItem('token');
-      window.location.href = '/login';
+      // Only redirect to login if we're not already on login/register pages
+      const isAuthPage = window.location.pathname === '/login' || 
+                        window.location.pathname === '/register';
+      
+      if (!isAuthPage) {
+        localStorage.removeItem('token');
+        window.location.href = '/login';
+      }
     }
     return Promise.reject(error);
   }
@@ -91,6 +97,10 @@ export const dividendApi = {
     api.get('/dividends/history', { params: { limit } }),
   getStatistics: () => api.get('/dividends/statistics'),
   getProjection: () => api.get('/dividends/projection'),
+  update: (id: string, data: any) => api.patch(`/dividends/${id}`, data),
+  delete: (id: string) => api.delete(`/dividends/${id}`),
+  bulkUpdateReinvested: (ids: string[], reinvested: boolean) =>
+    api.patch('/dividends/bulk-reinvest', { ids, reinvested }),
 };
 
 // Goal API

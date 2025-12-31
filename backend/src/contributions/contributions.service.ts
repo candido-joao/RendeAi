@@ -1,13 +1,18 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ContributionEscalationType } from '@prisma/client';
-import { Decimal } from '@prisma/client/runtime/library';
 import { CreateContributionDto } from './dto/create-contribution.dto';
 import { UpdateContributionDto } from './dto/update-contribution.dto';
+import { GoalsService } from '../goals/goals.service';
 
 @Injectable()
 export class ContributionsService {
-  constructor(private prisma: PrismaService) {}
+  private readonly logger = new Logger(ContributionsService.name);
+
+  constructor(
+    private prisma: PrismaService,
+    private goalsService: GoalsService,
+  ) {}
 
   /**
    * Calculate contribution amount for a specific month index
@@ -26,14 +31,16 @@ export class ContributionsService {
 
     const escalations = Math.floor(monthIndex / escalationFrequency);
 
-    if (escalationType === ContributionEscalationType.ANNUAL || 
-        escalationType === ContributionEscalationType.BIANNUAL) {
-      return baseAmount + (escalations * escalationAmount);
+    if (
+      escalationType === ContributionEscalationType.ANNUAL ||
+      escalationType === ContributionEscalationType.BIANNUAL
+    ) {
+      return baseAmount + escalations * escalationAmount;
     }
 
     if (escalationType === ContributionEscalationType.MILESTONE_BASED) {
       // Milestone-based escalation logic can be customized
-      return baseAmount + (escalations * escalationAmount);
+      return baseAmount + escalations * escalationAmount;
     }
 
     return baseAmount;
@@ -49,7 +56,23 @@ export class ContributionsService {
     });
 
     if (!profile || !profile.contributionRules) {
-      throw new NotFoundException('Profile or contribution rules not found');
+      throw new NotFoundException('Perfil ou regras de contribuição não encontrados');
+    }
+
+    // Check for duplicate contribution
+    const existingContribution = await this.prisma.contribution.findFirst({
+      where: {
+        userId,
+        monthIndex,
+        isProjected: false,
+      },
+    });
+
+    if (existingContribution) {
+      throw new ForbiddenException(
+        `Já existe uma contribuição registrada para o mês ${monthIndex}. ` +
+          `Use o endpoint de atualização (PUT /contributions/${existingContribution.id}) para modificá-la.`,
+      );
     }
 
     const rules = profile.contributionRules;
@@ -92,7 +115,7 @@ export class ContributionsService {
     });
 
     if (!profile || !profile.contributionRules) {
-      throw new NotFoundException('Profile or contribution rules not found');
+      throw new NotFoundException('Perfil ou regras de contribuição não encontrados');
     }
 
     const rules = profile.contributionRules;
@@ -129,14 +152,41 @@ export class ContributionsService {
   }
 
   /**
-   * Get contribution history
+   * Get contribution history with pagination
    */
-  async getHistory(userId: string, limit?: number) {
-    return this.prisma.contribution.findMany({
-      where: { userId, isProjected: false },
-      orderBy: { monthIndex: 'desc' },
-      take: limit,
-    });
+  async getHistory(
+    userId: string,
+    pagination?: { page?: number; limit?: number; skip?: number; take?: number },
+  ) {
+    // Default pagination values
+    const page = pagination?.page || 1;
+    const limit = pagination?.limit || 10;
+    const skip = pagination?.skip !== undefined ? pagination.skip : (page - 1) * limit;
+    const take = pagination?.take || limit;
+
+    const [data, total] = await Promise.all([
+      this.prisma.contribution.findMany({
+        where: { userId, isProjected: false },
+        orderBy: { monthIndex: 'desc' },
+        skip: skip,
+        take: take,
+      }),
+      this.prisma.contribution.count({
+        where: { userId, isProjected: false },
+      }),
+    ]);
+
+    return {
+      data,
+      meta: {
+        page: page,
+        limit: limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+        hasNextPage: page * limit < total,
+        hasPrevPage: page > 1,
+      },
+    };
   }
 
   /**
@@ -151,19 +201,20 @@ export class ContributionsService {
     const count = contributions.length;
     const average = count > 0 ? total / count : 0;
 
-    const lastContribution = contributions.length > 0 
-      ? contributions[contributions.length - 1] 
-      : null;
+    const lastContribution =
+      contributions.length > 0 ? contributions[contributions.length - 1] : null;
 
     return {
       totalContributed: total,
       contributionCount: count,
       averageContribution: average,
-      lastContribution: lastContribution ? {
-        amount: Number(lastContribution.amount),
-        date: lastContribution.contributionDate,
-        monthIndex: lastContribution.monthIndex,
-      } : null,
+      lastContribution: lastContribution
+        ? {
+            amount: Number(lastContribution.amount),
+            date: lastContribution.contributionDate,
+            monthIndex: lastContribution.monthIndex,
+          }
+        : null,
     };
   }
 
@@ -173,7 +224,7 @@ export class ContributionsService {
     });
 
     if (!portfolio) {
-      throw new NotFoundException('Portfolio not found');
+      throw new NotFoundException('Portfólio não encontrado');
     }
 
     const profile = await this.prisma.profile.findUnique({
@@ -188,7 +239,7 @@ export class ContributionsService {
     });
 
     if (!profile || !profile.allocationRules || profile.allocationRules.length === 0) {
-      throw new NotFoundException('Allocation rules not found');
+      throw new NotFoundException('Regras de alocação não encontradas');
     }
 
     const allocation = profile.allocationRules[0];
@@ -219,7 +270,23 @@ export class ContributionsService {
     });
 
     if (!profile || !profile.contributionRules) {
-      throw new NotFoundException('Profile or contribution rules not found');
+      throw new NotFoundException('Perfil ou regras de contribuição não encontrados');
+    }
+
+    // Check for duplicate contribution
+    const existingContribution = await this.prisma.contribution.findFirst({
+      where: {
+        userId,
+        monthIndex: dto.monthIndex,
+        isProjected: false,
+      },
+    });
+
+    if (existingContribution) {
+      throw new ForbiddenException(
+        `Já existe uma contribuição registrada para o mês ${dto.monthIndex}. ` +
+          `Use o endpoint de atualização (PUT /contributions/${existingContribution.id}) para modificá-la.`,
+      );
     }
 
     // Validate that amounts add up
@@ -261,6 +328,17 @@ export class ContributionsService {
       dto.fixedIncomeAmount,
     );
 
+    // Recalculate goal progress after contribution
+    try {
+      await this.goalsService.calculateProgress(userId);
+    } catch (error) {
+      this.logger.warn('Failed to calculate goal progress after contribution', {
+        userId,
+        contributionId: contribution.id,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+
     return contribution;
   }
 
@@ -273,11 +351,11 @@ export class ContributionsService {
     });
 
     if (!contribution) {
-      throw new NotFoundException('Contribution not found');
+      throw new NotFoundException('Contribuição não encontrada');
     }
 
     if (contribution.userId !== userId) {
-      throw new ForbiddenException('You can only update your own contributions');
+      throw new ForbiddenException('Você só pode atualizar suas próprias contribuições');
     }
 
     // Calculate differences for portfolio update
@@ -305,6 +383,7 @@ export class ContributionsService {
         fundsAmount: dto.fundsAmount,
         fixedIncomeAmount: dto.fixedIncomeAmount,
         contributionDate: dto.contributionDate ? new Date(dto.contributionDate) : undefined,
+        monthIndex: dto.monthIndex,
       },
     });
 
@@ -324,6 +403,17 @@ export class ContributionsService {
       );
     }
 
+    // Recalculate goal progress after update
+    try {
+      await this.goalsService.calculateProgress(userId);
+    } catch (error) {
+      this.logger.warn('Failed to calculate goal progress after update', {
+        userId,
+        contributionId: updated.id,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+
     return updated;
   }
 
@@ -336,11 +426,11 @@ export class ContributionsService {
     });
 
     if (!contribution) {
-      throw new NotFoundException('Contribution not found');
+      throw new NotFoundException('Contribuição não encontrada');
     }
 
     if (contribution.userId !== userId) {
-      throw new ForbiddenException('You can only delete your own contributions');
+      throw new ForbiddenException('Você só pode excluir suas próprias contribuições');
     }
 
     // Revert portfolio values
@@ -356,7 +446,18 @@ export class ContributionsService {
       where: { id },
     });
 
-    return { message: 'Contribution deleted successfully' };
+    // Recalculate goal progress after delete
+    try {
+      await this.goalsService.calculateProgress(userId);
+    } catch (error) {
+      this.logger.warn('Failed to calculate goal progress after deletion', {
+        userId,
+        contributionId: id,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+
+    return { message: 'Contribuição excluída com sucesso' };
   }
 
   /**
@@ -374,7 +475,7 @@ export class ContributionsService {
     });
 
     if (!portfolio) {
-      throw new NotFoundException('Portfolio not found');
+      throw new NotFoundException('Portfólio não encontrado');
     }
 
     await this.prisma.portfolio.update({
@@ -399,7 +500,7 @@ export class ContributionsService {
     });
 
     if (!profile) {
-      throw new NotFoundException('Profile not found');
+      throw new NotFoundException('Perfil não encontrado');
     }
 
     // Get all contributions
@@ -411,11 +512,14 @@ export class ContributionsService {
     const totalAmount = contributions.reduce((sum, c) => sum + Number(c.amount), 0);
     const totalStocks = contributions.reduce((sum, c) => sum + Number(c.stocksAmount || 0), 0);
     const totalFunds = contributions.reduce((sum, c) => sum + Number(c.fundsAmount || 0), 0);
-    const totalFixedIncome = contributions.reduce((sum, c) => sum + Number(c.fixedIncomeAmount || 0), 0);
+    const totalFixedIncome = contributions.reduce(
+      (sum, c) => sum + Number(c.fixedIncomeAmount || 0),
+      0,
+    );
 
     // Add currentSavings (initial investment) to the totals
     const currentSavings = Number(profile.currentSavings);
-    
+
     // Get allocation rules to distribute currentSavings
     const allocation = await this.prisma.allocationRules.findFirst({
       where: { profileId: profile.id, isActive: true },
