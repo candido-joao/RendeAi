@@ -1,7 +1,8 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, UseGuards, Request } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, UseGuards, Request, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
 import { GoalsService } from './goals.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { PaginationDto } from '../common/dto/pagination.dto';
 import { CreateGoalDto } from './dto/create-goal.dto';
 import { UpdateGoalDto } from './dto/update-goal.dto';
 
@@ -20,10 +21,10 @@ export class GoalsController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'Obter todas as metas do usuário' })
-  @ApiResponse({ status: 200, description: 'Metas recuperadas' })
-  async findAll(@Request() req: any) {
-    return this.goalsService.findAll(req.user.userId);
+  @ApiOperation({ summary: 'Obter todas as metas do usuário com paginação' })
+  @ApiResponse({ status: 200, description: 'Metas recuperadas com paginação' })
+  async findAll(@Request() req: any, @Query() pagination: PaginationDto) {
+    return this.goalsService.findAll(req.user.userId, pagination);
   }
 
   @Get(':id')

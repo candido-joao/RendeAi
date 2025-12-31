@@ -2,6 +2,7 @@ import { Controller, Get, Post, Patch, Delete, Query, Param, UseGuards, Request,
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse, ApiQuery } from '@nestjs/swagger';
 import { ContributionsService } from './contributions.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { PaginationDto } from '../common/dto/pagination.dto';
 import { RecordContributionDto } from './dto/record-contribution.dto';
 import { CreateContributionDto } from './dto/create-contribution.dto';
 import { UpdateContributionDto } from './dto/update-contribution.dto';
@@ -14,12 +15,10 @@ export class ContributionsController {
   constructor(private contributionsService: ContributionsService) {}
 
   @Get('history')
-  @ApiOperation({ summary: 'Get contribution history' })
-  @ApiQuery({ name: 'limit', required: false, type: Number })
-  @ApiResponse({ status: 200, description: 'Contribution history retrieved' })
-  async getHistory(@Request() req: any, @Query('limit') limit?: string) {
-    const limitNum = limit ? parseInt(limit, 10) : undefined;
-    return this.contributionsService.getHistory(req.user.userId, limitNum);
+  @ApiOperation({ summary: 'Get contribution history with pagination' })
+  @ApiResponse({ status: 200, description: 'Paginated contribution history retrieved' })
+  async getHistory(@Request() req: any, @Query() pagination: PaginationDto) {
+    return this.contributionsService.getHistory(req.user.userId, pagination);
   }
 
   @Get('projections')

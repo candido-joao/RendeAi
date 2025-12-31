@@ -39,7 +39,12 @@ export class DividendsService {
     return dividend;
   }
 
-  async getDividendHistory(userId: string, limit?: number) {
+  async getDividendHistory(userId: string, pagination?: { page?: number; limit?: number; skip?: number; take?: number }) {
+    const page = pagination?.page || 1;
+    const limit = pagination?.limit || 10;
+    const skip = pagination?.skip !== undefined ? pagination.skip : (page - 1) * limit;
+    const take = pagination?.take || limit;
+
     const portfolio = await this.prisma.portfolio.findUnique({
       where: { userId },
     });
@@ -48,11 +53,29 @@ export class DividendsService {
       throw new NotFoundException('Portfolio not found');
     }
 
-    return this.prisma.dividend.findMany({
-      where: { portfolioId: portfolio.id },
-      orderBy: { paymentDate: 'desc' },
-      take: limit,
-    });
+    const [data, total] = await Promise.all([
+      this.prisma.dividend.findMany({
+        where: { portfolioId: portfolio.id },
+        orderBy: { paymentDate: 'desc' },
+        skip: skip,
+        take: take,
+      }),
+      this.prisma.dividend.count({
+        where: { portfolioId: portfolio.id },
+      }),
+    ]);
+
+    return {
+      data,
+      meta: {
+        page: page,
+        limit: limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+        hasNextPage: page * limit < total,
+        hasPrevPage: page > 1,
+      },
+    };
   }
 
   async getDividendStatistics(userId: string) {

@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { NotFoundException, ForbiddenException } from '@nestjs/common';
 import { ContributionsService } from './contributions.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { GoalsService } from '../goals/goals.service';
@@ -86,6 +86,7 @@ describe('ContributionsService', () => {
       findFirst: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
+      count: jest.fn(),
     },
   };
 
@@ -174,6 +175,7 @@ describe('ContributionsService', () => {
       const monthIndex = 0;
 
       mockPrismaService.profile.findUnique.mockResolvedValue(mockProfile);
+      mockPrismaService.contribution.findFirst.mockResolvedValue(null); // No duplicate
       mockPrismaService.portfolio.findUnique.mockResolvedValue(mockPortfolio);
       mockPrismaService.contribution.create.mockResolvedValue(mockContribution);
       mockPrismaService.portfolio.update.mockResolvedValue(mockPortfolio);
@@ -184,8 +186,30 @@ describe('ContributionsService', () => {
         where: { userId },
         include: { contributionRules: true },
       });
+      expect(prismaService.contribution.findFirst).toHaveBeenCalledWith({
+        where: {
+          userId,
+          monthIndex,
+          isProjected: false,
+        },
+      });
       expect(prismaService.contribution.create).toHaveBeenCalled();
       expect(result).toEqual(mockContribution);
+    });
+
+    it('should throw ForbiddenException if contribution already exists for month', async () => {
+      const userId = 'user-1';
+      const monthIndex = 0;
+
+      mockPrismaService.profile.findUnique.mockResolvedValue(mockProfile);
+      mockPrismaService.contribution.findFirst.mockResolvedValue(mockContribution); // Duplicate found
+
+      await expect(service.recordContribution(userId, monthIndex)).rejects.toThrow(
+        ForbiddenException,
+      );
+      await expect(service.recordContribution(userId, monthIndex)).rejects.toThrow(
+        /Já existe uma contribuição registrada para o mês/,
+      );
     });
 
     it('should throw NotFoundException if profile not found', async () => {
@@ -266,15 +290,21 @@ describe('ContributionsService', () => {
       const mockContributions = [mockContribution];
 
       mockPrismaService.contribution.findMany.mockResolvedValue(mockContributions);
+      mockPrismaService.contribution.count.mockResolvedValue(1);
 
       const result = await service.getHistory(userId);
 
       expect(prismaService.contribution.findMany).toHaveBeenCalledWith({
         where: { userId, isProjected: false },
         orderBy: { monthIndex: 'desc' },
-        take: undefined,
+        skip: 0,
+        take: 10,
       });
-      expect(result).toEqual(mockContributions);
+      expect(prismaService.contribution.count).toHaveBeenCalledWith({
+        where: { userId, isProjected: false },
+      });
+      expect(result.data).toEqual(mockContributions);
+      expect(result.meta.total).toBe(1);
     });
 
     it('should return contribution history with limit', async () => {
@@ -282,14 +312,17 @@ describe('ContributionsService', () => {
       const limit = 10;
 
       mockPrismaService.contribution.findMany.mockResolvedValue([mockContribution]);
+      mockPrismaService.contribution.count.mockResolvedValue(1);
 
-      await service.getHistory(userId, limit);
+      const result = await service.getHistory(userId, { limit: 10, page: 1, skip: 0, take: 10 });
 
       expect(prismaService.contribution.findMany).toHaveBeenCalledWith({
         where: { userId, isProjected: false },
         orderBy: { monthIndex: 'desc' },
+        skip: 0,
         take: limit,
       });
+      expect(result.data).toBeDefined();
     });
   });
 
@@ -329,6 +362,62 @@ describe('ContributionsService', () => {
         averageContribution: 0,
         lastContribution: null,
       });
+    });
+  });
+
+  describe('createContribution', () => {
+    const createDto = {
+      monthIndex: 0,
+      amount: 300,
+      stocksAmount: 150,
+      fundsAmount: 90,
+      fixedIncomeAmount: 60,
+    };
+
+    it('should create a contribution with custom allocation', async () => {
+      mockPrismaService.profile.findUnique.mockResolvedValue(mockProfile);
+      mockPrismaService.contribution.findFirst.mockResolvedValue(null); // No duplicate
+      mockPrismaService.contribution.create.mockResolvedValue(mockContribution);
+      mockPrismaService.portfolio.findUnique.mockResolvedValue(mockPortfolio);
+      mockPrismaService.portfolio.update.mockResolvedValue(mockPortfolio);
+      mockGoalsService.calculateProgress.mockResolvedValue(undefined);
+
+      const result = await service.createContribution('user-1', createDto);
+
+      expect(prismaService.contribution.findFirst).toHaveBeenCalledWith({
+        where: {
+          userId: 'user-1',
+          monthIndex: 0,
+          isProjected: false,
+        },
+      });
+      expect(prismaService.contribution.create).toHaveBeenCalled();
+      expect(result).toEqual(mockContribution);
+    });
+
+    it('should throw ForbiddenException if contribution already exists for month', async () => {
+      mockPrismaService.profile.findUnique.mockResolvedValue(mockProfile);
+      mockPrismaService.contribution.findFirst.mockResolvedValue(mockContribution); // Duplicate found
+
+      await expect(service.createContribution('user-1', createDto)).rejects.toThrow(
+        /Já existe uma contribuição registrada para o mês/,
+      );
+    });
+
+    it('should throw ForbiddenException if allocation amounts do not add up', async () => {
+      const invalidDto = {
+        ...createDto,
+        stocksAmount: 100,
+        fundsAmount: 100,
+        fixedIncomeAmount: 50, // Total = 250, not 300
+      };
+
+      mockPrismaService.profile.findUnique.mockResolvedValue(mockProfile);
+      mockPrismaService.contribution.findFirst.mockResolvedValue(null);
+
+      await expect(service.createContribution('user-1', invalidDto)).rejects.toThrow(
+        'Allocation amounts must add up to total amount',
+      );
     });
   });
 });

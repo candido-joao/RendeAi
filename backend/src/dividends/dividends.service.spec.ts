@@ -180,7 +180,7 @@ describe('DividendsService', () => {
       mockPrismaService.portfolio.findUnique.mockResolvedValue(mockPortfolio);
       mockPrismaService.dividend.findMany.mockResolvedValue([mockDividend]);
 
-      await service.getDividendHistory(userId, limit);
+      await service.getDividendHistory(userId, { limit: 10, page: 1, skip: 0, take: 10 });
 
       expect(prismaService.dividend.findMany).toHaveBeenCalledWith({
         where: { portfolioId: mockPortfolio.id },

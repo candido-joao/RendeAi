@@ -40,16 +40,48 @@ export class GoalsService {
     return this.findOne(goal.id);
   }
 
-  async findAll(userId: string) {
-    const goals = await this.prisma.goal.findMany({
-      where: { userId },
-      include: {
-        milestones: {
-          orderBy: { targetAmount: 'asc' },
+  async findAll(userId: string, pagination?: { page?: number; limit?: number; skip?: number; take?: number }) {
+    if (!pagination) {
+      // Return all goals without pagination (for backward compatibility)
+      const goals = await this.prisma.goal.findMany({
+        where: { userId },
+        include: {
+          milestones: {
+            orderBy: { targetAmount: 'asc' },
+          },
         },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+        orderBy: { createdAt: 'desc' },
+      });
+
+      const portfolio = await this.prisma.portfolio.findUnique({
+        where: { userId },
+      });
+
+      const currentValue = portfolio ? Number(portfolio.totalValue) : 0;
+
+      return goals.map(goal => ({
+      ...goal,
+      currentValue: currentValue,
+    }));
+    }
+
+    // With pagination
+    const [goals, total] = await Promise.all([
+      this.prisma.goal.findMany({
+        where: { userId },
+        include: {
+          milestones: {
+            orderBy: { targetAmount: 'asc' },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+        skip: pagination.skip,
+        take: pagination.take,
+      }),
+      this.prisma.goal.count({
+        where: { userId },
+      }),
+    ]);
 
     const portfolio = await this.prisma.portfolio.findUnique({
       where: { userId },
@@ -57,10 +89,22 @@ export class GoalsService {
 
     const currentValue = portfolio ? Number(portfolio.totalValue) : 0;
 
-    return goals.map(goal => ({
+    const data = goals.map(goal => ({
       ...goal,
       currentValue: currentValue,
     }));
+
+    return {
+      data,
+      meta: {
+        page: pagination.page,
+        limit: pagination.limit,
+        total,
+        totalPages: Math.ceil(total / pagination.limit),
+        hasNextPage: pagination.page * pagination.limit < total,
+        hasPrevPage: pagination.page > 1,
+      },
+    };
   }
 
   async findOne(id: string) {
@@ -119,6 +163,10 @@ export class GoalsService {
 
   async calculateProgress(userId: string) {
     const goals = await this.findAll(userId);
+    
+    // Check if goals is an array (without pagination) or object (with pagination)
+    const goalsToProcess = Array.isArray(goals) ? goals : goals.data;
+    
     const portfolio = await this.prisma.portfolio.findUnique({
       where: { userId },
     });
@@ -129,7 +177,7 @@ export class GoalsService {
 
     const currentValue = Number(portfolio.totalValue);
 
-    for (const goal of goals) {
+    for (const goal of goalsToProcess) {
       if (!goal.isActive && goal.achieved) continue; // Pula metas já completadas
 
       const progress = (currentValue / Number(goal.targetAmount)) * 100;
@@ -162,7 +210,9 @@ export class GoalsService {
 
     // Return goals with currentValue added
     const updatedGoals = await this.findAll(userId);
-    return updatedGoals.map(goal => ({
+    const updatedGoalsArray = Array.isArray(updatedGoals) ? updatedGoals : updatedGoals.data;
+    
+    return updatedGoalsArray.map(goal => ({
       ...goal,
       currentValue: currentValue,
     }));

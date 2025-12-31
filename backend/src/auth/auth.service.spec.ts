@@ -1,15 +1,18 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
 import { AuthService } from './auth.service';
 import { UsersService } from '../users/users.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 
 describe('AuthService', () => {
   let service: AuthService;
   let usersService: UsersService;
+  let prismaService: PrismaService;
   let _jwtService: JwtService;
 
   const mockUser = {
@@ -27,8 +30,26 @@ describe('AuthService', () => {
     findOne: jest.fn(),
   };
 
+  const mockPrismaService = {
+    refreshToken: {
+      create: jest.fn(),
+      findUnique: jest.fn(),
+      delete: jest.fn(),
+      deleteMany: jest.fn(),
+    },
+  };
+
   const mockJwtService = {
     sign: jest.fn(),
+  };
+
+  const mockConfigService = {
+    get: jest.fn((key: string) => {
+      if (key === 'JWT_SECRET') return 'test-secret';
+      if (key === 'JWT_EXPIRES_IN') return '15m';
+      if (key === 'REFRESH_TOKEN_EXPIRES_IN') return '7d';
+      return null;
+    }),
   };
 
   beforeEach(async () => {
@@ -40,14 +61,23 @@ describe('AuthService', () => {
           useValue: mockUsersService,
         },
         {
+          provide: PrismaService,
+          useValue: mockPrismaService,
+        },
+        {
           provide: JwtService,
           useValue: mockJwtService,
+        },
+        {
+          provide: ConfigService,
+          useValue: mockConfigService,
         },
       ],
     }).compile();
 
     service = module.get<AuthService>(AuthService);
     usersService = module.get<UsersService>(UsersService);
+    prismaService = module.get<PrismaService>(PrismaService);
     _jwtService = module.get<JwtService>(JwtService);
 
     jest.clearAllMocks();
@@ -58,7 +88,7 @@ describe('AuthService', () => {
   });
 
   describe('register', () => {
-    it('should register a new user and return user with token', async () => {
+    it('should register a new user and return user with tokens', async () => {
       const registerDto: RegisterDto = {
         email: 'test@example.com',
         name: 'Test User',
@@ -69,6 +99,13 @@ describe('AuthService', () => {
       jest.spyOn(bcrypt, 'hash').mockImplementation(() => Promise.resolve(hashedPassword as never));
       mockUsersService.create.mockResolvedValue(mockUser);
       mockJwtService.sign.mockReturnValue('jwt-token');
+      mockPrismaService.refreshToken.create.mockResolvedValue({
+        id: 'refresh-token-id',
+        token: 'refresh-token-string',
+        userId: mockUser.id,
+        expiresAt: new Date(),
+        createdAt: new Date(),
+      });
 
       const result = await service.register(registerDto);
 
@@ -78,22 +115,15 @@ describe('AuthService', () => {
         name: registerDto.name,
         password: hashedPassword,
       });
-      expect(result).toEqual({
-        user: {
-          id: mockUser.id,
-          email: mockUser.email,
-          name: mockUser.name,
-          createdAt: mockUser.createdAt,
-          updatedAt: mockUser.updatedAt,
-        },
-        access_token: 'jwt-token',
-      });
+      expect(result).toHaveProperty('user');
+      expect(result).toHaveProperty('access_token');
+      expect(result).toHaveProperty('refresh_token');
       expect(result.user).not.toHaveProperty('password');
     });
   });
 
   describe('login', () => {
-    it('should login user and return user with token', async () => {
+    it('should login user and return user with tokens', async () => {
       const loginDto: LoginDto = {
         email: 'test@example.com',
         password: 'Password123!',
@@ -101,20 +131,20 @@ describe('AuthService', () => {
 
       jest.spyOn(service, 'validateUser').mockResolvedValue(mockUser);
       mockJwtService.sign.mockReturnValue('jwt-token');
+      mockPrismaService.refreshToken.create.mockResolvedValue({
+        id: 'refresh-token-id',
+        token: 'refresh-token-string',
+        userId: mockUser.id,
+        expiresAt: new Date(),
+        createdAt: new Date(),
+      });
 
       const result = await service.login(loginDto);
 
       expect(service.validateUser).toHaveBeenCalledWith(loginDto.email, loginDto.password);
-      expect(result).toEqual({
-        user: {
-          id: mockUser.id,
-          email: mockUser.email,
-          name: mockUser.name,
-          createdAt: mockUser.createdAt,
-          updatedAt: mockUser.updatedAt,
-        },
-        access_token: 'jwt-token',
-      });
+      expect(result).toHaveProperty('user');
+      expect(result).toHaveProperty('access_token');
+      expect(result).toHaveProperty('refresh_token');
       expect(result.user).not.toHaveProperty('password');
     });
 

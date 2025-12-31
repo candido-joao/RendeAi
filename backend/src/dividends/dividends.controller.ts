@@ -1,7 +1,8 @@
 import { Controller, Get, Post, Patch, Delete, Query, UseGuards, Request, Body, Param } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse, ApiQuery } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
 import { DividendsService } from './dividends.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { PaginationDto } from '../common/dto/pagination.dto';
 import { RecordDividendDto } from './dto/record-dividend.dto';
 import { BulkUpdateReinvestedDto } from './dto/bulk-update-reinvested.dto';
 
@@ -20,12 +21,10 @@ export class DividendsController {
   }
 
   @Get('history')
-  @ApiOperation({ summary: 'Get dividend history' })
-  @ApiQuery({ name: 'limit', required: false, type: Number })
-  @ApiResponse({ status: 200, description: 'Dividend history retrieved' })
-  async getHistory(@Request() req: any, @Query('limit') limit?: string) {
-    const limitNum = limit ? parseInt(limit, 10) : undefined;
-    return this.dividendsService.getDividendHistory(req.user.userId, limitNum);
+  @ApiOperation({ summary: 'Get dividend history with pagination' })
+  @ApiResponse({ status: 200, description: 'Paginated dividend history retrieved' })
+  async getHistory(@Request() req: any, @Query() pagination: PaginationDto) {
+    return this.dividendsService.getDividendHistory(req.user.userId, pagination);
   }
 
   @Get('statistics')
