@@ -55,7 +55,14 @@ export class DividendsController {
   @Patch('bulk-reinvest')
   @ApiOperation({ summary: 'Bulk update reinvested status' })
   @ApiResponse({ status: 200, description: 'Dividends updated' })
+<<<<<<< HEAD
   async bulkUpdateReinvested(@Request() req: any, @Body() body: BulkUpdateReinvestedDto) {
+=======
+  async bulkUpdateReinvested(
+    @Request() req: any,
+    @Body() body: BulkUpdateReinvestedDto,
+  ) {
+>>>>>>> origin/main
     return this.dividendsService.bulkUpdateReinvested(req.user.userId, body.ids, body.reinvested);
   }
 

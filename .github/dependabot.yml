@@ -12,6 +12,9 @@ updates:
     open-pull-requests-limit: 5
     reviewers:
       - "candido-joao"
+    labels:
+      - "dependencies"
+      - "backend"
     commit-message:
       prefix: "chore(backend)"
       include: "scope"
@@ -25,6 +28,9 @@ updates:
     open-pull-requests-limit: 5
     reviewers:
       - "candido-joao"
+    labels:
+      - "dependencies"
+      - "web"
     commit-message:
       prefix: "chore(web)"
       include: "scope"
@@ -38,6 +44,9 @@ updates:
     open-pull-requests-limit: 5
     reviewers:
       - "candido-joao"
+    labels:
+      - "dependencies"
+      - "mobile"
     commit-message:
       prefix: "chore(mobile)"
       include: "scope"
@@ -47,5 +56,8 @@ updates:
     directory: "/"
     schedule:
       interval: "monthly"
+    labels:
+      - "dependencies"
+      - "github-actions"
     commit-message:
       prefix: "chore(ci)"
