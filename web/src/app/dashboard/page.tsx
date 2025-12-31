@@ -9,6 +9,34 @@ import { formatCurrency, formatPercentage } from '@/lib/utils';
 import { TrendingUp, DollarSign, Target, PiggyBank } from 'lucide-react';
 import AppLayout from '@/components/AppLayout';
 
+interface Goal {
+  id: string;
+  userId: string;
+  title: string;
+  targetAmount: number;
+  targetMonthlyDividend?: number;
+  targetDate?: string;
+  isActive: boolean;
+  achieved: boolean;
+  achievedAt?: string;
+  progress: number;
+  currentValue?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface GoalsResponse {
+  data: Goal[];
+  meta?: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+    hasNextPage: boolean;
+    hasPrevPage: boolean;
+  };
+}
+
 export default function DashboardPage() {
   const router = useRouter();
   const { isAuthenticated, user, _hasHydrated } = useAuthStore();
@@ -53,7 +81,7 @@ export default function DashboardPage() {
     enabled: isAuthenticated,
   });
 
-  const { data: goals } = useQuery({
+  const { data: goalsResponse } = useQuery<GoalsResponse | Goal[]>({
     queryKey: ['goals'],
     queryFn: async () => {
       const response = await goalApi.getAll();
@@ -70,8 +98,10 @@ export default function DashboardPage() {
     );
   }
 
-  const activeGoals = goals?.filter((g: any) => g.isActive && !g.achieved) || [];
-  const completedGoals = goals?.filter((g: any) => g.achieved) || [];
+  // Handle both paginated and non-paginated responses
+  const goals = Array.isArray(goalsResponse) ? goalsResponse : (goalsResponse?.data || []);
+  const activeGoals = goals.filter((g: Goal) => g.isActive && !g.achieved);
+  const completedGoals = goals.filter((g: Goal) => g.achieved);
 
   return (
     <AppLayout>

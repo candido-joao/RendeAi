@@ -84,7 +84,9 @@ export default function ContributionsPage() {
   const loadContributions = async () => {
     try {
       const response = await contributionApi.getHistory();
-      setContributions(response.data);
+      // Handle paginated response
+      const data = response.data?.data || response.data || [];
+      setContributions(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Error loading contributions:', error);
     } finally {

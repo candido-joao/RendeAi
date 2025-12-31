@@ -8,6 +8,8 @@ import { useThemeStore } from '@/store/theme'
 import { profileApi } from '@/lib/api'
 import AppLayout from '@/components/AppLayout'
 import { Tooltip } from '@/components/Tooltip'
+import CurrencyInput from '@/components/CurrencyInput'
+import { parseCurrencyInput } from '@/lib/utils'
 import { Sun, Moon } from 'lucide-react'
 
 type RiskProfileType = 'CONSERVATIVE' | 'MODERATE' | 'AGGRESSIVE'
@@ -96,15 +98,15 @@ export default function SettingsPage() {
       const currentProfile = currentProfileResponse.data
       setProfile(currentProfile)
 
-      // Populate form
+      // Populate form with formatted values
       setSelectedRiskProfile(currentProfile.riskProfileType)
-      setMonthlyIncome(currentProfile.monthlyIncome.toString())
-      setCurrentSavings(currentProfile.currentSavings.toString())
+      setMonthlyIncome(Number(currentProfile.monthlyIncome).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
+      setCurrentSavings(Number(currentProfile.currentSavings).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
       
       if (currentProfile.contributionRules) {
-        setMonthlyContribution(currentProfile.contributionRules.monthlyAmount.toString())
+        setMonthlyContribution(Number(currentProfile.contributionRules.monthlyAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
         setEscalationType(currentProfile.contributionRules.escalationType)
-        setEscalationAmount(currentProfile.contributionRules.escalationAmount.toString())
+        setEscalationAmount(Number(currentProfile.contributionRules.escalationAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
         setEscalationFrequency(currentProfile.contributionRules.escalationFrequency.toString())
       }
 
@@ -138,11 +140,11 @@ export default function SettingsPage() {
 
       await profileApi.updateProfile({
         riskProfileType: selectedRiskProfile,
-        monthlyIncome: Number(monthlyIncome),
-        currentSavings: Number(currentSavings),
-        monthlyContribution: Number(monthlyContribution),
+        monthlyIncome: parseCurrencyInput(monthlyIncome),
+        currentSavings: parseCurrencyInput(currentSavings),
+        monthlyContribution: parseCurrencyInput(monthlyContribution),
         escalationType: escalationType,
-        escalationAmount: Number(escalationAmount),
+        escalationAmount: parseCurrencyInput(escalationAmount),
         escalationFrequency: Number(escalationFrequency),
         stocksPercentage: Number(stocksPercentage),
         fundsPercentage: Number(fundsPercentage),
@@ -167,7 +169,7 @@ export default function SettingsPage() {
       setStocksPercentage(riskProfile.defaultStocksAllocation.toString())
       setFundsPercentage(riskProfile.defaultFundsAllocation.toString())
       setFixedIncomePercentage(riskProfile.defaultFixedIncomeAllocation.toString())
-      setMonthlyContribution(riskProfile.defaultMonthlyContribution.toString())
+      setMonthlyContribution(Number(riskProfile.defaultMonthlyContribution).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
     }
   }
 
@@ -303,14 +305,11 @@ export default function SettingsPage() {
                       Renda Mensal (R$) ⓘ
                     </label>
                   </Tooltip>
-                  <input
-                    type="number"
+                  <CurrencyInput
                     value={monthlyIncome}
-                    onChange={(e) => setMonthlyIncome(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                    onChange={(value) => setMonthlyIncome(value)}
+                    placeholder="0,00"
                     required
-                    min="0"
-                    step="0.01"
                   />
                 </div>
 
@@ -320,14 +319,11 @@ export default function SettingsPage() {
                       Patrimônio Atual (R$) ⓘ
                     </label>
                   </Tooltip>
-                  <input
-                    type="number"
+                  <CurrencyInput
                     value={currentSavings}
-                    onChange={(e) => setCurrentSavings(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                    onChange={(value) => setCurrentSavings(value)}
+                    placeholder="0,00"
                     required
-                    min="0"
-                    step="0.01"
                   />
                 </div>
               </div>
@@ -343,14 +339,11 @@ export default function SettingsPage() {
                       Valor Mensal (R$) ⓘ
                     </label>
                   </Tooltip>
-                  <input
-                    type="number"
+                  <CurrencyInput
                     value={monthlyContribution}
-                    onChange={(e) => setMonthlyContribution(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                    onChange={(value) => setMonthlyContribution(value)}
+                    placeholder="0,00"
                     required
-                    min="0"
-                    step="0.01"
                   />
                 </div>
 
@@ -380,14 +373,11 @@ export default function SettingsPage() {
                           Valor de Aumento (R$) ⓘ
                         </label>
                       </Tooltip>
-                      <input
-                        type="number"
+                      <CurrencyInput
                         value={escalationAmount}
-                        onChange={(e) => setEscalationAmount(e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                        onChange={(value) => setEscalationAmount(value)}
+                        placeholder="0,00"
                         required
-                        min="0"
-                        step="0.01"
                       />
                     </div>
 
@@ -401,7 +391,7 @@ export default function SettingsPage() {
                         type="number"
                         value={escalationFrequency}
                         onChange={(e) => setEscalationFrequency(e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                         required
                         min="1"
                       />
@@ -428,7 +418,7 @@ export default function SettingsPage() {
                     type="number"
                     value={stocksPercentage}
                     onChange={(e) => setStocksPercentage(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     required
                     min="0"
                     max="100"
@@ -445,7 +435,7 @@ export default function SettingsPage() {
                     type="number"
                     value={fundsPercentage}
                     onChange={(e) => setFundsPercentage(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     required
                     min="0"
                     max="100"
@@ -462,7 +452,7 @@ export default function SettingsPage() {
                     type="number"
                     value={fixedIncomePercentage}
                     onChange={(e) => setFixedIncomePercentage(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     required
                     min="0"
                     max="100"

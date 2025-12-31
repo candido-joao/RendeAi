@@ -36,7 +36,7 @@ export default function GoalsPage() {
     }
   }, [token, router, _hasHydrated]);
 
-  const { data: goals = [], isLoading: loading } = useQuery({
+  const { data: goalsResponse, isLoading: loading } = useQuery({
     queryKey: ['goals'],
     queryFn: async () => {
       const response = await goalApi.getAll();
@@ -44,6 +44,11 @@ export default function GoalsPage() {
     },
     enabled: !!token && _hasHydrated,
   });
+
+  // Handle paginated response
+  const goals = Array.isArray(goalsResponse) 
+    ? goalsResponse 
+    : (goalsResponse?.data || []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

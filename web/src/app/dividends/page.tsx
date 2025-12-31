@@ -47,7 +47,7 @@ export default function DividendsPage() {
     }, [token, router, _hasHydrated]);
 
     // Query para dividendos
-    const { data: dividends = [], isLoading: dividendsLoading } = useQuery({
+    const { data: dividendsResponse, isLoading: dividendsLoading } = useQuery({
         queryKey: ['dividends'],
         queryFn: async () => {
             const response = await dividendApi.getHistory(50);
@@ -55,6 +55,11 @@ export default function DividendsPage() {
         },
         enabled: !!token && _hasHydrated,
     });
+
+    // Handle paginated response
+    const dividends = Array.isArray(dividendsResponse) 
+        ? dividendsResponse 
+        : (dividendsResponse?.data || []);
 
     // Query para estatísticas
     const { data: statistics } = useQuery({
